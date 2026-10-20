@@ -15,4 +15,6 @@ Feature roadmap: ../Dragly/SPEC.md.
   results come back as temporary shelf items, never beside the originals.
 - Shelf context-menu submenu items get target/action assigned automatically in `presentContextMenu`; the
   handler dispatches on `representedObject` (`OutputFormat` for conversions) before falling back to titles.
-- Keep diffs to upstream files small so `git merge upstream/main` stays easy.
+- Based on the upstream release tag v2.7.3, not `upstream/main` (main carries unreleased UI rework). Merge
+  new release tags (`git merge v2.x.y`), not main. Keep diffs to upstream files small so merges stay easy.
+- After switching upstream versions, clean the build (stale Sparkle precompiled modules break the build).
