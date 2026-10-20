@@ -28,12 +28,11 @@ struct ShelfView: View {
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
-            if let formats = convertFormats {
-                ConvertDropTargets(formats: formats, isTargeted: $vm.convertZoneTargeting, onDrop: convert)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
+            ConvertDropTargets(
+                enabledFormats: Set(FormatCatalog.targets(for: convertSources)),
+                isTargeted: $vm.convertZoneTargeting,
+                onDrop: convert)
         }
-        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: convertFormats)
         .onAppear { updateConvertSources(isDragging: vm.anyDropZoneTargeting) }
         .onChange(of: vm.anyDropZoneTargeting) { _, isDragging in
             updateConvertSources(isDragging: isDragging)
@@ -52,21 +51,13 @@ struct ShelfView: View {
         return true
     }
     
-    /// Formats for the files being dragged; kept while a conversion shows its progress.
-    private var convertFormats: [OutputFormat]? {
-        let formats = convertSources.isEmpty
-            ? conversions.activity?.formats ?? []
-            : FormatCatalog.targets(for: convertSources)
-        return formats.isEmpty ? nil : formats
-    }
-
     private func updateConvertSources(isDragging: Bool) {
         hideConvertTask?.cancel()
         if isDragging {
             convertSources = DroppedFiles.inCurrentDrag()
             return
         }
-        // Moving between drop zones briefly reports no target; wait before hiding the tiles.
+        // Moving between drop zones briefly reports no target; wait before disabling the tiles.
         hideConvertTask = Task {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }

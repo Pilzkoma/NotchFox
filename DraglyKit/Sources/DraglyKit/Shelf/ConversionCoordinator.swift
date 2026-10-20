@@ -10,7 +10,6 @@ public final class ConversionCoordinator {
 
     public struct Activity: Equatable {
         public enum Phase: Equatable { case running, succeeded, failed }
-        public let formats: [OutputFormat]
         public let format: OutputFormat
         public var phase: Phase
     }
@@ -20,7 +19,7 @@ public final class ConversionCoordinator {
 
     public func convert(_ sources: [URL], to format: OutputFormat) async -> ShelfConversion.Result {
         clearTask?.cancel()
-        activity = Activity(formats: FormatCatalog.targets(for: sources), format: format, phase: .running)
+        activity = Activity(format: format, phase: .running)
 
         let root = FolderAccess.shared.grantedFolderAskingOnce()
         let scoped = (root.map { [$0] } ?? []) + sources
