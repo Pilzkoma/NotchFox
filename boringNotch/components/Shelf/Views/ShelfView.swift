@@ -7,12 +7,16 @@
 
 import SwiftUI
 import AppKit
+import DraglyKit
 
 struct ShelfView: View {
     @EnvironmentObject var vm: BoringViewModel
     @StateObject var tvm = ShelfStateViewModel.shared
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
+    @State private var convertSources: [URL] = []
+    @State private var hideConvertTask: Task<Void, Never>?
+    private let conversions = ConversionCoordinator.shared
     private let spacing: CGFloat = 8
 
     var body: some View {
@@ -24,6 +28,15 @@ struct ShelfView: View {
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
+            if let formats = convertFormats {
+                ConvertDropTargets(formats: formats, isTargeted: $vm.convertZoneTargeting, onDrop: convert)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: convertFormats)
+        .onAppear { updateConvertSources(isDragging: vm.anyDropZoneTargeting) }
+        .onChange(of: vm.anyDropZoneTargeting) { _, isDragging in
+            updateConvertSources(isDragging: isDragging)
         }
         // Bind Quick Look to shelf selection
         .onChange(of: selection.selectedIDs) {
@@ -39,6 +52,38 @@ struct ShelfView: View {
         return true
     }
     
+    /// Formats for the files being dragged; kept while a conversion shows its progress.
+    private var convertFormats: [OutputFormat]? {
+        let formats = convertSources.isEmpty
+            ? conversions.activity?.formats ?? []
+            : FormatCatalog.targets(for: convertSources)
+        return formats.isEmpty ? nil : formats
+    }
+
+    private func updateConvertSources(isDragging: Bool) {
+        hideConvertTask?.cancel()
+        if isDragging {
+            convertSources = DroppedFiles.inCurrentDrag()
+            return
+        }
+        // Moving between drop zones briefly reports no target; wait before hiding the tiles.
+        hideConvertTask = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            convertSources = []
+        }
+    }
+
+    private func convert(_ format: OutputFormat, providers: [NSItemProvider]) {
+        vm.dropEvent = true
+        Task {
+            let urls = await DroppedFiles.urls(from: providers)
+            guard !urls.isEmpty else { return }
+            let result = await conversions.convert(urls, to: format)
+            tvm.addConversionResult(result)
+        }
+    }
+
     private func updateQuickLookSelection() {
         guard quickLookService.isQuickLookOpen && !selection.selectedIDs.isEmpty else { return }
         

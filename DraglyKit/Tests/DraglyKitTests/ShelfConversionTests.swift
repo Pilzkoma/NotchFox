@@ -15,21 +15,43 @@ struct ShelfConversionTests {
         #expect(ShelfConversion.menuItem(for: [URL(filePath: "/tmp/notes.xyz")]) == nil)
     }
 
-    @Test func convertsIntoTemporaryFoldersAndReportsFailures() async throws {
+    @Test func savesBesideOriginalsInsideTheWritableFolder() async throws {
+        let folder = try makeFolderWithSVG()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let result = await ShelfConversion.convert(
+            [folder.appending(path: "logo.svg")], to: .png, settings: ConversionSettings(), writableRoot: folder)
+
+        #expect(result.saved.map(\.path) == [folder.appending(path: "logo.png").path])
+        #expect(result.parked.isEmpty)
+    }
+
+    @Test func parksOutputsWithoutWritableAccessAndReportsFailures() async throws {
+        let folder = try makeFolderWithSVG()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let result = await ShelfConversion.convert(
+            [folder.appending(path: "logo.svg"), folder.appending(path: "gone.png")],
+            to: .png, settings: ConversionSettings(), writableRoot: nil)
+        defer { result.parked.forEach { try? FileManager.default.removeItem(at: $0.deletingLastPathComponent()) } }
+
+        #expect(result.parked.map(\.lastPathComponent) == ["logo.png"])
+        #expect(result.parked.allSatisfy { $0.deletingLastPathComponent() != folder })
+        #expect(result.saved.isEmpty)
+        #expect(result.failures.count == 1)
+    }
+
+    @Test func folderContainmentMatchesWholePathComponents() {
+        let root = URL(filePath: "/Users/me", directoryHint: .isDirectory)
+        #expect(FolderAccess.folder(root, contains: URL(filePath: "/Users/me/Desktop/a.png")))
+        #expect(!FolderAccess.folder(root, contains: URL(filePath: "/Users/meg/a.png")))
+    }
+
+    private func makeFolderWithSVG() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let svg = folder.appending(path: "logo.svg")
         try Data(#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>"#.utf8)
-            .write(to: svg)
-        let missing = folder.appending(path: "gone.png")
-
-        let result = await ShelfConversion.convertToTemporaryFolders([svg, missing], to: .png, settings: ConversionSettings())
-        defer { result.outputs.forEach { try? FileManager.default.removeItem(at: $0.deletingLastPathComponent()) } }
-
-        #expect(result.outputs.map(\.lastPathComponent) == ["logo.png"])
-        #expect(result.outputs.allSatisfy { $0.deletingLastPathComponent() != folder })
-        #expect(result.outputs.allSatisfy { $0.path.hasPrefix(FileManager.default.temporaryDirectory.path) })
-        #expect(result.failures.count == 1)
+            .write(to: folder.appending(path: "logo.svg"))
+        return folder
     }
 }

@@ -2,12 +2,15 @@ import AppKit
 import Foundation
 import OSLog
 
-/// Conversion entry points for the notch shelf, which is sandboxed and keeps results as temporary shelf items.
+/// Conversion entry points for the sandboxed notch app.
 public enum ShelfConversion {
     public struct Result: Sendable {
-        public let outputs: [URL]
+        /// Written beside their originals.
+        public var saved: [URL] = []
+        /// Written to temporary folders, to be parked on the shelf.
+        public var parked: [URL] = []
         /// One readable message per source that failed.
-        public let failures: [String]
+        public var failures: [String] = []
     }
 
     private static let logger = Logger(subsystem: "com.lasse.dragly", category: "ShelfConversion")
@@ -31,28 +34,32 @@ public enum ShelfConversion {
         return parent
     }
 
-    /// Converts each source into its own new folder in the temporary directory, the layout the shelf's
-    /// temporary-file cleanup expects. The caller must already hold security-scoped access to the sources.
-    public static func convertToTemporaryFolders(
-        _ sources: [URL], to format: OutputFormat, settings: ConversionSettings
+    /// Converts each source beside its original when it lies inside `writableRoot`; otherwise into its own
+    /// new temporary folder, the layout the shelf's temporary-file cleanup expects.
+    /// The caller must already hold security-scoped access to the sources and the root.
+    public static func convert(
+        _ sources: [URL], to format: OutputFormat, settings: ConversionSettings, writableRoot: URL?
     ) async -> Result {
-        var outputs: [URL] = []
-        var failures: [String] = []
+        var result = Result()
         let converter = FileConverter()
         for source in sources {
-            let folder = FileManager.default.temporaryDirectory
+            let besideOriginal = writableRoot.map { FolderAccess.folder($0, contains: source) } ?? false
+            let folder = besideOriginal ? nil : FileManager.default.temporaryDirectory
                 .appending(path: UUID().uuidString, directoryHint: .isDirectory)
             var perSource = settings
             perSource.outputFolder = folder
             do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                outputs += try await converter.convert(source, to: format, settings: perSource)
+                if let folder {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                }
+                let outputs = try await converter.convert(source, to: format, settings: perSource)
+                if besideOriginal { result.saved += outputs } else { result.parked += outputs }
             } catch {
-                try? FileManager.default.removeItem(at: folder)
+                if let folder { try? FileManager.default.removeItem(at: folder) }
                 logger.error("Converting \(source.lastPathComponent, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
-                failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
+                result.failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
             }
         }
-        return Result(outputs: outputs, failures: failures)
+        return result
     }
 }

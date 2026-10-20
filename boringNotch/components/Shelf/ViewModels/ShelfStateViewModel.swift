@@ -6,6 +6,7 @@
 
 import Foundation
 import AppKit
+import DraglyKit
 
 @MainActor
 final class ShelfStateViewModel: ObservableObject {
@@ -41,6 +42,21 @@ final class ShelfStateViewModel: ObservableObject {
             }
         }
         items = merged
+    }
+
+    /// Parks converted files that could not be saved beside their originals, and reports failures.
+    func addConversionResult(_ result: ShelfConversion.Result) {
+        let parked = result.parked.compactMap { url in
+            (try? Bookmark(url: url)).map { ShelfItem(kind: .file(bookmark: $0.data), isTemporary: true) }
+        }
+        add(parked)
+        guard !result.failures.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Conversion Failed"
+        alert.informativeText = result.failures.joined(separator: "\n")
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 
     func remove(_ item: ShelfItem) {

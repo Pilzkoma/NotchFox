@@ -857,16 +857,8 @@ final class ShelfItemViewModel: ObservableObject {
             guard !sources.isEmpty else { return }
 
             Task {
-                let result = await sources.accessSecurityScopedResources { scoped in
-                    await ShelfConversion.convertToTemporaryFolders(scoped, to: format, settings: ConversionSettings())
-                }
-                let newItems = result.outputs.compactMap { url in
-                    (try? Bookmark(url: url)).map { ShelfItem(kind: .file(bookmark: $0.data), isTemporary: true) }
-                }
-                ShelfStateViewModel.shared.add(newItems)
-                if !result.failures.isEmpty {
-                    showErrorAlert(title: "Conversion Failed", message: result.failures.joined(separator: "\n"))
-                }
+                let result = await ConversionCoordinator.shared.convert(sources, to: format)
+                ShelfStateViewModel.shared.addConversionResult(result)
             }
         }
         
