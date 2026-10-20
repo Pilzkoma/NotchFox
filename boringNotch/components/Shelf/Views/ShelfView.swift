@@ -24,14 +24,16 @@ struct ShelfView: View {
             FileShareView()
                 .aspectRatio(1, contentMode: .fit)
                 .environmentObject(vm)
+            // Convert sits left of the shelf: the shelf's scroll content extends past its visible bounds
+            // to the right and would otherwise cover the card for drag hit-testing.
+            ConvertDropTargets(
+                formats: FormatCatalog.targets(for: convertSources),
+                isTargeted: $vm.convertZoneTargeting,
+                onDrop: convert)
             panel
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
-            ConvertDropTargets(
-                enabledFormats: Set(FormatCatalog.targets(for: convertSources)),
-                isTargeted: $vm.convertZoneTargeting,
-                onDrop: convert)
         }
         .onAppear { updateConvertSources(isDragging: vm.anyDropZoneTargeting) }
         .onChange(of: vm.anyDropZoneTargeting) { _, isDragging in
@@ -51,13 +53,29 @@ struct ShelfView: View {
         return true
     }
     
+    private var clearButton: some View {
+        Button {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tvm.removeAll() }
+        } label: {
+            Label("Clear", systemImage: "xmark")
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(.white.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white.opacity(0.8))
+        .offset(x: 8, y: -10)
+        .help("Remove all items from the shelf")
+    }
+
     private func updateConvertSources(isDragging: Bool) {
         hideConvertTask?.cancel()
         if isDragging {
             convertSources = DroppedFiles.inCurrentDrag()
             return
         }
-        // Moving between drop zones briefly reports no target; wait before disabling the tiles.
+        // Moving between drop zones briefly reports no target; wait before forgetting the dragged files.
         hideConvertTask = Task {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
@@ -65,11 +83,9 @@ struct ShelfView: View {
         }
     }
 
-    private func convert(_ format: OutputFormat, providers: [NSItemProvider]) {
+    private func convert(_ format: OutputFormat, urls: [URL]) {
         vm.dropEvent = true
         Task {
-            let urls = await DroppedFiles.urls(from: providers)
-            guard !urls.isEmpty else { return }
             let result = await conversions.convert(urls, to: format)
             tvm.addConversionResult(result)
         }
@@ -139,6 +155,7 @@ struct ShelfView: View {
                 }
                 .padding(-spacing)
                 .scrollIndicators(.never)
+                .overlay(alignment: .topTrailing) { clearButton }
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }

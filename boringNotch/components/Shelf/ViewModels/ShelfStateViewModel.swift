@@ -59,6 +59,11 @@ final class ShelfStateViewModel: ObservableObject {
         alert.runModal()
     }
 
+    func removeAll() {
+        items.forEach { $0.cleanupStoredData() }
+        items.removeAll()
+    }
+
     func remove(_ item: ShelfItem) {
         item.cleanupStoredData()
         items.removeAll { $0.id == item.id }

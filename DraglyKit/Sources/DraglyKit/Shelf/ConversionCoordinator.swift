@@ -44,7 +44,7 @@ public final class ConversionCoordinator {
     }
 }
 
-/// Reads file URLs from drops and from the system drag pasteboard.
+/// Reads the files being dragged from the system drag pasteboard.
 public enum DroppedFiles {
     /// Files currently being dragged anywhere on screen, readable before they are dropped.
     @MainActor
@@ -53,15 +53,4 @@ public enum DroppedFiles {
             forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
 
-    @MainActor
-    public static func urls(from providers: [NSItemProvider]) async -> [URL] {
-        var urls: [URL] = []
-        for provider in providers where provider.canLoadObject(ofClass: URL.self) {
-            let url: URL? = await withCheckedContinuation { continuation in
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
-            }
-            if let url, url.isFileURL { urls.append(url) }
-        }
-        return urls
-    }
 }

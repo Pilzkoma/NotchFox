@@ -217,7 +217,6 @@ struct CalendarView: View {
                 events: calendarManager.events
             )
             if filteredEvents.isEmpty {
-                EmptyEventsView(selectedDate: selectedDate)
                 Spacer(minLength: 0)
             } else {
                 EventListView(events: calendarManager.events)
@@ -241,24 +240,6 @@ struct CalendarView: View {
                 await calendarManager.updateCurrentDate(Date.now)
                 selectedDate = Date.now
             }
-        }
-    }
-}
-
-struct EmptyEventsView: View {
-    let selectedDate: Date
-    
-    var body: some View {
-        VStack {
-            Image(systemName: "calendar.badge.checkmark")
-                .font(.title)
-                .foregroundColor(Color(white: 0.65))
-            Text(Calendar.current.isDateInToday(selectedDate) ? "No events today" : "No events")
-                .font(.subheadline)
-                .foregroundColor(.white)
-            Text("Enjoy your free time!")
-                .font(.caption)
-                .foregroundColor(Color(white: 0.65))
         }
     }
 }
