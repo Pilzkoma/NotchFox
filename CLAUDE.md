@@ -26,3 +26,5 @@ Feature roadmap: ../Dragly/SPEC.md.
 - After switching upstream versions, clean the build (stale Sparkle precompiled modules break the build).
 - The Sparkle updater is deliberately not started (`startingUpdater: false`) and the appcast keys are removed from
   Info.plist: the upstream feed would replace NotchBox with Boring Notch. Add our own feed before re-enabling it.
+- App icon source: `Design/AppIcon.svg`. Render it to the sizes in `boringNotch/Assets.xcassets/AppIcon.appiconset`
+  (16–1024 px); the onboarding mascot (`DraglyKit/Sources/DraglyKit/Resources/Mascot.png`) is the 512 px render.

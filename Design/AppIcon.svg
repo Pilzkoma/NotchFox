@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="924">
+      <stop offset="0" stop-color="#5B6672"/>
+      <stop offset="1" stop-color="#353D46"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EC8A44"/>
+      <stop offset="1" stop-color="#D2652B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- tile and notch -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="112" y="112" width="800" height="800" rx="175" fill="none" stroke="#C9A96A" stroke-width="10" opacity="0.55"/>
+  <path d="M 220 111.8 A 185 185 0 0 1 285 100 H 739 A 185 185 0 0 1 804 111.8 V 325 Q 804 365 764 365 H 260 Q 220 365 220 325 Z" fill="#0C0C0E"/>
+
+  <!-- fox head inside the notch, ears folded over -->
+  <g transform="translate(512 192) scale(0.7) translate(-512 -330)">
+    <g stroke="#3B2618" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+      <!-- left ear: the top folds forward, toward the viewer, and hangs down in front of the ear -->
+      <path d="M 372 425 Q 350 340 356 282 Q 394 262 432 264 Q 460 302 482 345 Z" fill="url(#fur)"/>
+      <path d="M 388 404 Q 376 350 380 304 Q 408 294 432 296 Q 448 322 462 352 Z" fill="#F6E4CC" stroke="none"/>
+      <!-- right ear, mirrored -->
+      <path d="M 652 425 Q 674 340 668 282 Q 630 262 592 264 Q 564 302 542 345 Z" fill="url(#fur)"/>
+      <path d="M 636 404 Q 648 350 644 304 Q 616 294 592 296 Q 576 322 562 352 Z" fill="#F6E4CC" stroke="none"/>
+      <!-- head -->
+      <path d="M 512 330 C 646 330 726 402 734 505 C 738 575 690 625 622 668 L 512 772 L 402 668 C 334 625 286 575 290 505 C 298 402 378 330 512 330 Z" fill="url(#fur)"/>
+      <path d="M 294 520 Q 404 548 512 615 Q 620 548 730 520 Q 722 598 630 660 L 512 770 L 394 660 Q 302 598 294 520 Z" fill="#FFF8EE" stroke-width="0"/>
+      <path d="M 512 330 C 646 330 726 402 734 505 C 738 575 690 625 622 668 L 512 772 L 402 668 C 334 625 286 575 290 505 C 298 402 378 330 512 330 Z" fill="none"/>
+      <!-- folded ear tips hang forward over the forehead -->
+      <path d="M 350 288 Q 394 254 438 266 Q 436 322 410 374 Q 368 334 350 288 Z" fill="#8A4A26"/>
+      <path d="M 410 374 Q 396 358 390 340 Q 408 340 424 336 Q 420 356 410 374 Z" fill="#2B1A12" stroke-width="6"/>
+      <path d="M 674 288 Q 630 254 586 266 Q 588 322 614 374 Q 656 334 674 288 Z" fill="#8A4A26"/>
+      <path d="M 614 374 Q 628 358 634 340 Q 616 340 600 336 Q 604 356 614 374 Z" fill="#2B1A12" stroke-width="6"/>
+    </g>
+    <g fill="#B4521F" opacity="0.55">
+      <circle cx="470" cy="378" r="5"/><circle cx="500" cy="366" r="4"/><circle cx="532" cy="372" r="5"/>
+      <circle cx="560" cy="386" r="4"/><circle cx="452" cy="404" r="4"/><circle cx="486" cy="398" r="4"/>
+      <circle cx="520" cy="400" r="5"/><circle cx="552" cy="414" r="4"/><circle cx="582" cy="404" r="4"/>
+      <circle cx="420" cy="430" r="4"/><circle cx="604" cy="432" r="4"/><circle cx="350" cy="470" r="4"/>
+      <circle cx="674" cy="470" r="4"/>
+    </g>
+    <ellipse cx="438" cy="535" rx="27" ry="34" fill="#2B1A12"/>
+    <ellipse cx="586" cy="535" rx="27" ry="34" fill="#2B1A12"/>
+    <circle cx="447" cy="522" r="10" fill="#FFFFFF"/>
+    <circle cx="595" cy="522" r="10" fill="#FFFFFF"/>
+    <circle cx="430" cy="548" r="4" fill="#FFFFFF" opacity="0.8"/>
+    <circle cx="578" cy="548" r="4" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+
+  <!-- the front below the notch edge hides the lower face -->
+  <path d="M 100 365 H 924 V 739 A 185 185 0 0 1 739 924 H 285 A 185 185 0 0 1 100 739 Z" fill="url(#bg)"/>
+  <path d="M 112 365 V 737 A 175 175 0 0 0 287 912 H 737 A 175 175 0 0 0 912 737 V 365" fill="none" stroke="#C9A96A" stroke-width="10" opacity="0.55"/>
+
+  <!-- paws beside the head, resting on the edge -->
+  <g stroke="#3B2618" stroke-width="10" stroke-linejoin="round">
+    <path d="M 256 367 Q 258 331 304 329 Q 350 331 352 367 Q 350 405 304 407 Q 258 405 256 367 Z" fill="#7A4A2E"/>
+    <path d="M 672 367 Q 674 331 720 329 Q 766 331 768 367 Q 766 405 720 407 Q 674 405 672 367 Z" fill="#7A4A2E"/>
+  </g>
+  <g stroke="#3B2618" stroke-width="7" stroke-linecap="round" opacity="0.6">
+    <path d="M 284 377 V 396"/><path d="M 304 379 V 400"/><path d="M 324 377 V 396"/>
+    <path d="M 700 377 V 396"/><path d="M 720 379 V 400"/><path d="M 740 377 V 396"/>
+  </g>
+
+  <!-- our three tiles: AirDrop, Convert, Shelf (equal widths) -->
+  <g transform="translate(0 30)">
+  <g fill="#FFF8EC" stroke="#C9A96A" stroke-width="8" stroke-dasharray="22 14" stroke-linecap="round">
+    <rect x="164" y="500" width="217" height="200" rx="30"/>
+    <rect x="404" y="500" width="217" height="200" rx="30"/>
+    <rect x="644" y="500" width="217" height="200" rx="30"/>
+  </g>
+  <circle cx="272" cy="600" r="56" fill="#F1E2C8"/>
+  <g fill="none" stroke="#6B4A35" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 250 594 H 242 V 632 H 302 V 594 H 294"/>
+    <path d="M 272 612 V 566"/><path d="M 256 580 L 272 564 L 288 580"/>
+  </g>
+  <circle cx="512" cy="600" r="56" fill="#F1E2C8"/>
+  <g fill="none" stroke="#D2652B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 484 590 A 30 30 0 0 1 538 584"/><path d="M 526 572 L 540 586 L 522 592"/>
+    <path d="M 540 610 A 30 30 0 0 1 486 616"/><path d="M 498 628 L 484 614 L 502 608"/>
+  </g>
+  <g stroke="#6B4A35" stroke-width="8" stroke-linejoin="round">
+    <path d="M 676 556 H 726 L 746 576 V 646 H 676 Z" fill="#F6D9BE"/>
+    <path d="M 762 556 H 812 L 832 576 V 646 H 762 Z" fill="#F1E2C8"/>
+  </g>
+  <path d="M 686 632 L 704 606 L 718 622 L 726 612 L 738 632 Z" fill="#D2652B"/>
+  <circle cx="722" cy="592" r="7" fill="#D2652B"/>
+  <g stroke="#B89B6A" stroke-width="7" stroke-linecap="round">
+    <path d="M 776 598 H 818"/><path d="M 776 614 H 818"/><path d="M 776 630 H 804"/>
+  </g>
+  </g>
+</svg>
