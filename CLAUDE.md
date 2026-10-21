@@ -28,3 +28,6 @@ Feature roadmap: ../Dragly/SPEC.md.
   Info.plist: the upstream feed would replace NotchBox with Boring Notch. Add our own feed before re-enabling it.
 - App icon source: `Design/AppIcon.svg`. Render it to the sizes in `boringNotch/Assets.xcassets/AppIcon.appiconset`
   (16–1024 px); the onboarding mascot (`DraglyKit/Sources/DraglyKit/Resources/Mascot.png`) is the 512 px render.
+- `mediaremote-adapter/MediaRemoteAdapterTestClient` is copied as a plain resource, so Xcode doesn't sign it. It is
+  re-signed in the repo with the hardened runtime (`codesign --force --options runtime --sign - <file>`), which
+  Developer ID notarization requires. Redo this whenever an upstream merge replaces the binary.
