@@ -6,12 +6,13 @@
 //
 
 import Defaults
+import DraglyKit
 import SwiftUI
 
 struct Config: Equatable {
     //    var count: Int = 10  // 3 days past + today + 7 days future
     var past: Int = 7
-    var future: Int = 14
+    var future: Int = 35  // Covers the five-week grid, so any day picked there can be centered
     var steps: Int = 1  // Each step is one day
     var spacing: CGFloat = 0
     var showsText: Bool = true
@@ -198,30 +199,22 @@ struct CalendarView: View {
                 }
 
                 ZStack(alignment: .top) {
-                    WheelPicker(selectedDate: $selectedDate, config: Config())
-                    HStack(alignment: .top) {
-                        LinearGradient(
-                            colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: 20)
-                        Spacer()
-                        LinearGradient(
-                            colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: 20)
+                    // The wheel stays mounted under the grid: it re-centers on today whenever it appears.
+                    wheel
+                        .opacity(showsWeeksGrid ? 0 : 1)
+                        .allowsHitTesting(!showsWeeksGrid)
+                    if showsWeeksGrid {
+                        WeeksGrid(selectedDate: $selectedDate, accent: .effectiveAccent, haptics: Defaults[.enableHaptics])
+                            .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }
             }
 
-            let filteredEvents = EventListView.filteredEvents(
-                events: calendarManager.events
-            )
-            if filteredEvents.isEmpty {
-                Spacer(minLength: 0)
-            } else {
+            if !showsWeeksGrid {
                 EventListView(events: calendarManager.events)
             }
         }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: showsWeeksGrid)
         .listRowBackground(Color.clear)
         .frame(height: 120)
         .onChange(of: selectedDate) {
@@ -239,6 +232,27 @@ struct CalendarView: View {
             Task {
                 await calendarManager.updateCurrentDate(Date.now)
                 selectedDate = Date.now
+            }
+        }
+    }
+
+    private var showsWeeksGrid: Bool {
+        EventListView.filteredEvents(events: calendarManager.events).isEmpty
+    }
+
+    private var wheel: some View {
+        ZStack(alignment: .top) {
+            WheelPicker(selectedDate: $selectedDate, config: Config())
+            HStack(alignment: .top) {
+                LinearGradient(
+                    colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
+                )
+                .frame(width: 20)
+                Spacer()
+                LinearGradient(
+                    colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
+                )
+                .frame(width: 20)
             }
         }
     }
