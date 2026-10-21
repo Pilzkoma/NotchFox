@@ -1,3 +1,13 @@
+# Notchbox
+
+Notchbox turns the MacBook notch into a dashboard with a file shelf and a converter: drag files onto the
+notch to park them, or drop them on a format tile to convert them on the spot (images, SVG, video, audio, PDF).
+
+Notchbox is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam and is
+licensed under the GPL-3.0 like the original (see [LICENSE](LICENSE)). The original project's README follows.
+
+---
+
 <h1 align="center">
   <br>
   <a href="http://thebored.name"><img src="https://framerusercontent.com/images/RFK4vs0kn8pRMuOO58JeyoemXA.png?scale-down-to=256" alt="Boring Notch" width="150"></a>

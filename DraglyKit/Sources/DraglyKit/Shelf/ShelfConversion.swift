@@ -13,7 +13,7 @@ public enum ShelfConversion {
         public var failures: [String] = []
     }
 
-    private static let logger = Logger(subsystem: "com.lasse.dragly", category: "ShelfConversion")
+    private static let logger = Logger(subsystem: "com.lasse.notchbox", category: "ShelfConversion")
 
     /// A "Convert To" item whose submenu items carry their `OutputFormat` as `representedObject`.
     /// Returns nil when no format applies to every source.

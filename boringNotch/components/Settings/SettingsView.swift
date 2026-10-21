@@ -829,8 +829,6 @@ struct About: View {
                     Text("Version info")
                 }
 
-                UpdaterSettingsView(updater: updaterController.updater)
-
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
                     Button {
@@ -839,7 +837,7 @@ struct About: View {
                         VStack(spacing: 5) {
                             Image(systemName: "cup.and.saucer.fill")
                                 .imageScale(.large)
-                            Text("Support Us")
+                            Text("Support Boring Notch")
                                 .foregroundStyle(.white)
                         }
                         .contentShape(Rectangle())
@@ -853,7 +851,7 @@ struct About: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .frame(width: 18)
-                            Text("GitHub")
+                            Text("Boring Notch on GitHub")
                                 .foregroundStyle(.white)
                         }
                         .contentShape(Rectangle())
@@ -864,7 +862,7 @@ struct About: View {
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("Made with 🫶🏻 by not so boring not.people")
+                Text("Notchbox is based on Boring Notch by TheBoredTeam, licensed under GPL-3.0.")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)
@@ -878,7 +876,6 @@ struct About: View {
             //                openWindow(id: "onboarding")
             //            }
             //            .controlSize(.extraLarge)
-            CheckForUpdatesView(updater: updaterController.updater)
         }
         .navigationTitle("About")
     }

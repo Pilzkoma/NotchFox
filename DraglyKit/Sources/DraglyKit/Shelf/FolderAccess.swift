@@ -8,10 +8,10 @@ public final class FolderAccess {
     public static let shared = FolderAccess()
 
     private let defaults: UserDefaults
-    private let logger = Logger(subsystem: "com.lasse.dragly", category: "FolderAccess")
+    private let logger = Logger(subsystem: "com.lasse.notchbox", category: "FolderAccess")
     private enum Key {
-        static let bookmark = "dragly.writableFolderBookmark"
-        static let didAsk = "dragly.didAskForWritableFolder"
+        static let bookmark = "notchbox.writableFolderBookmark"
+        static let didAsk = "notchbox.didAskForWritableFolder"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -41,7 +41,7 @@ public final class FolderAccess {
     public func requestFolder() -> URL? {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.message = "Dragly saves converted files next to the originals. Choose your Home folder to allow this."
+        panel.message = "Notchbox saves converted files next to the originals. Choose your Home folder to allow this."
         panel.prompt = "Allow"
         panel.canChooseDirectories = true
         panel.canChooseFiles = false

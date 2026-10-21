@@ -1,4 +1,4 @@
-# Dragly (fork of Boring Notch)
+# Notchbox (fork of Boring Notch)
 
 Notch dashboard + file shelf + converter for macOS. Fork of TheBoredTeam/boring.notch (remote `upstream`),
 licensed GPL-3.0: keep the LICENSE and upstream copyright notices, and ship source to anyone who gets a build.
@@ -6,7 +6,8 @@ Feature roadmap: ../Dragly/SPEC.md.
 
 ## Layout
 - `boringNotch/` — upstream app code (Swift 5 mode, macOS 14+, sandboxed).
-- `DraglyKit/` — our local Swift package (Swift 6, `swift test` from that folder). Put new Dragly code here.
+- `DraglyKit/` — our local Swift package (Swift 6, `swift test` from that folder). Put new Notchbox code here.
+  (Named after the earlier working title; renaming it means changing the package reference in the project.)
 
 ## Gotchas
 - `boringNotch/` is NOT a synchronized folder: every new file there needs a project-file entry. Never edit
@@ -23,3 +24,5 @@ Feature roadmap: ../Dragly/SPEC.md.
 - Based on the upstream release tag v2.7.3, not `upstream/main` (main carries unreleased UI rework). Merge
   new release tags (`git merge v2.x.y`), not main. Keep diffs to upstream files small so merges stay easy.
 - After switching upstream versions, clean the build (stale Sparkle precompiled modules break the build).
+- The Sparkle updater is deliberately not started (`startingUpdater: false`) and the appcast keys are removed from
+  Info.plist: the upstream feed would replace Notchbox with Boring Notch. Add our own feed before re-enabling it.
