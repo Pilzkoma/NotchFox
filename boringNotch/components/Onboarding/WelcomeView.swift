@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftUIIntrospect
+import DraglyKit
 
 struct WelcomeView: View {
     var onGetStarted: (() -> Void)? = nil
@@ -21,10 +22,8 @@ struct WelcomeView: View {
                     .offset(y: -5)
                     .background(SparkleView().opacity(0.6))
                 VStack(spacing: 8) {
-                    Image("logo2")
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(width: 100, height: 100)
+                    NotchBoxMascot()
+                        .frame(width: 120, height: 120)
                         .padding(.bottom, 8)
                     Text("NotchBox")
                         .font(.system(.largeTitle, design: .default))
@@ -62,14 +61,12 @@ struct WelcomeView: View {
                 .padding(.top)
             }
             
-            Image("theboringteam")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(height: 22)
+            Text("Based on Boring Notch by TheBoredTeam")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .padding()
                 .padding(.bottom, 36)
-                .blendMode(.overlay)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()

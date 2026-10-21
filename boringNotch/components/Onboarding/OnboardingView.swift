@@ -7,9 +7,12 @@
 
 import SwiftUI
 import AVFoundation
+import DraglyKit
 
 enum OnboardingStep {
     case welcome
+    case howItWorks
+    case folderAccess
     case cameraPermission
     case calendarPermission
     case remindersPermission
@@ -30,10 +33,42 @@ struct OnboardingView: View {
             switch step {
             case .welcome:
                 WelcomeView {
-                    withAnimation(.easeInOut(duration: 0.6)) {
-                        step = .cameraPermission
+                    withAnimation(Self.pageAnimation) {
+                        step = .howItWorks
                     }
                 }
+                .transition(.opacity)
+
+            case .howItWorks:
+                HowItWorksView {
+                    withAnimation(Self.pageAnimation) {
+                        step = .folderAccess
+                    }
+                }
+                .background(
+                    VisualEffectView(material: .underWindowBackground, blendingMode: .behindWindow)
+                        .ignoresSafeArea()
+                )
+                .transition(.opacity)
+
+            case .folderAccess:
+                PermissionRequestView(
+                    icon: Image(systemName: "folder.badge.plus"),
+                    title: "Save Next to Originals",
+                    description: "NotchBox saves converted files right next to the originals. Choose your Home folder once to allow this. Without it, results stay on the shelf as temporary files.",
+                    privacyNote: "NotchBox only writes the files you convert. Nothing is uploaded or shared.",
+                    onAllow: {
+                        FolderAccess.shared.requestFolder()
+                        withAnimation(Self.pageAnimation) {
+                            step = .cameraPermission
+                        }
+                    },
+                    onSkip: {
+                        withAnimation(Self.pageAnimation) {
+                            step = .cameraPermission
+                        }
+                    }
+                )
                 .transition(.opacity)
 
             case .cameraPermission:
@@ -45,13 +80,13 @@ struct OnboardingView: View {
                     onAllow: {
                         Task {
                             await requestCameraPermission()
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(Self.pageAnimation) {
                                 step = .calendarPermission
                             }
                         }
                     },
                     onSkip: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(Self.pageAnimation) {
                             step = .calendarPermission
                         }
                     }
@@ -67,13 +102,13 @@ struct OnboardingView: View {
                     onAllow: {
                         Task {
                                 await requestCalendarPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
+                                withAnimation(Self.pageAnimation) {
                                     step = .remindersPermission
                                 }
                         }
                     },
                     onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(Self.pageAnimation) {
                                 step = .remindersPermission
                             }
                     }
@@ -89,13 +124,13 @@ struct OnboardingView: View {
                         onAllow: {
                             Task {
                                 await requestRemindersPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
+                                withAnimation(Self.pageAnimation) {
                                     step = .accessibilityPermission
                                 }
                             }
                         },
                         onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(Self.pageAnimation) {
                                 step = .accessibilityPermission
                             }
                         }
@@ -111,13 +146,13 @@ struct OnboardingView: View {
                     onAllow: {
                         Task {
                             await requestAccessibilityPermission()
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(Self.pageAnimation) {
                                 step = .musicPermission
                             }
                         }
                     },
                     onSkip: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(Self.pageAnimation) {
                             step = .musicPermission
                         }
                     }
@@ -127,7 +162,7 @@ struct OnboardingView: View {
             case .musicPermission:
                 MusicControllerSelectionView(
                     onContinue: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(Self.pageAnimation) {
                             step = .finished
                         }
                     }
@@ -140,6 +175,8 @@ struct OnboardingView: View {
         }
         .frame(width: 400, height: 600)
     }
+
+    private static let pageAnimation = Animation.spring(response: 0.55, dampingFraction: 0.9)
 
     // MARK: - Permission Request Logic
 
