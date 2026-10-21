@@ -321,7 +321,7 @@ final class ShelfItemViewModel: ObservableObject {
         menu.addItem(NSMenuItem.separator())
         addMenuItem(title: "Share…")
         
-        // Notchbox: convert any supported files (images, SVG, video, audio, PDF) into new shelf items
+        // NotchBox: convert any supported files (images, SVG, video, audio, PDF) into new shelf items
         if let convertItem = ShelfConversion.menuItem(for: selectedFileURLs) {
             menu.addItem(NSMenuItem.separator())
             menu.addItem(convertItem)

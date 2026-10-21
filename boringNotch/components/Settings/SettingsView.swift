@@ -862,7 +862,7 @@ struct About: View {
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("Notchbox is based on Boring Notch by TheBoredTeam, licensed under GPL-3.0.")
+                Text("NotchBox is based on Boring Notch by TheBoredTeam, licensed under GPL-3.0.")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)

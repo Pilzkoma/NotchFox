@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The notch's "Convert" card, styled like the AirDrop card. While files hover over it, it widens to show
-/// a tile per format the files can become; dropping on a tile converts immediately. The card's circle shows
+/// The notch's "Convert" card, styled like the AirDrop card. While files hover over it, it shows a tile per
+/// format the files can become; dropping on a tile converts immediately. The card's circle shows
 /// the conversion's progress afterwards.
 ///
 /// One drop target covers the whole card and tracks the drag location; the tile under the pointer is found
@@ -16,14 +16,13 @@ public struct ConvertDropTargets: View {
     @State private var dragLocation: CGPoint?
     @State private var isExpanded = false
     @State private var collapseTask: Task<Void, Never>?
-    @State private var cardHeight: CGFloat = 0
     @State private var tileFrames: [OutputFormat: CGRect] = [:]
     private let coordinator = ConversionCoordinator.shared
 
     private nonisolated static let space = "ConvertCard"
-    private static let tileSize = CGSize(width: 50, height: 42)
-    private static let spacing: CGFloat = 6
-    private static let padding: CGFloat = 12
+    private static let tileHeight: CGFloat = 42
+    private static let spacing: CGFloat = 5
+    private static let padding: CGFloat = 10
 
     /// - Parameter formats: the formats every file being dragged can become; empty when none or not dragging.
     public init(
@@ -47,8 +46,7 @@ public struct ConvertDropTargets: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: cardWidth)
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .coordinateSpace(name: Self.space)
         .background {
             FileDropCatcher(
@@ -56,7 +54,6 @@ public struct ConvertDropTargets: View {
                 onUpdate: { dragLocation = $0 },
                 onDrop: drop)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: showsTiles)
         .onChange(of: dragLocation != nil) { _, hovering in updateHover(hovering) }
         // The notch is always black, whatever the system appearance.
@@ -69,21 +66,13 @@ public struct ConvertDropTargets: View {
 
     private var columnCount: Int { min(4, max(formats.count, 1)) }
 
-    /// Square like the AirDrop card when collapsed; wide enough for the tiles when expanded.
-    private var cardWidth: CGFloat? {
-        guard cardHeight > 0 else { return nil }
-        guard showsTiles else { return cardHeight }
-        let columns = CGFloat(columnCount)
-        let tilesWidth = columns * Self.tileSize.width + (columns - 1) * Self.spacing + 2 * Self.padding
-        return max(cardHeight, tilesWidth)
-    }
-
     private var tileGrid: some View {
-        let columns = Array(repeating: GridItem(.fixed(Self.tileSize.width), spacing: Self.spacing), count: columnCount)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: columnCount)
         let hovered = dragLocation.flatMap(hoveredFormat(at:))
         return LazyVGrid(columns: columns, spacing: Self.spacing) {
             ForEach(formats) { format in
                 FormatTile(format: format, isTargeted: hovered == format)
+                    .frame(height: Self.tileHeight)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: {
                         tileFrames[format] = $0
                     }
@@ -285,7 +274,7 @@ private struct FormatTile: View {
             Text(format.displayName)
                 .font(.system(size: 10, weight: .bold, design: .rounded))
         }
-        .frame(width: 50, height: 42)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(isTargeted ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .background(isTargeted ? AnyShapeStyle(.tint.opacity(0.2)) : AnyShapeStyle(.primary.opacity(0.08)), in: shape)
         .overlay {

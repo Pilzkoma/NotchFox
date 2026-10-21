@@ -41,7 +41,7 @@ public final class FolderAccess {
     public func requestFolder() -> URL? {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
-        panel.message = "Notchbox saves converted files next to the originals. Choose your Home folder to allow this."
+        panel.message = "NotchBox saves converted files next to the originals. Choose your Home folder to allow this."
         panel.prompt = "Allow"
         panel.canChooseDirectories = true
         panel.canChooseFiles = false

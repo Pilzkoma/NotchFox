@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DraglyKit",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "DraglyKit", targets: ["DraglyKit"]),
     ],

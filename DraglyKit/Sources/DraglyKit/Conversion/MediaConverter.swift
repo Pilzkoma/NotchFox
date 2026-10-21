@@ -33,14 +33,7 @@ struct MediaConverter {
         case .mov: .mov
         default: .m4a
         }
-        if #available(macOS 15, *) {
-            try await session.export(to: destination, as: fileType)
-        } else {
-            session.outputURL = destination
-            session.outputFileType = fileType
-            await session.export()
-            if let error = session.error { throw error }
-        }
+        try await session.export(to: destination, as: fileType)
     }
 
     /// Decodes any Core Audio–readable file and writes 16-bit PCM (WAV, or big-endian AIFF).

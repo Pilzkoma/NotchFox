@@ -21,8 +21,9 @@ struct ShelfView: View {
 
     var body: some View {
         HStack(spacing: 12) {
+            // AirDrop, Convert and the shelf share the width equally.
             FileShareView()
-                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: .infinity)
                 .environmentObject(vm)
             // Convert sits left of the shelf: the shelf's scroll content extends past its visible bounds
             // to the right and would otherwise cover the card for drag hit-testing.
@@ -31,6 +32,7 @@ struct ShelfView: View {
                 isTargeted: $vm.convertZoneTargeting,
                 onDrop: convert)
             panel
+                .frame(maxWidth: .infinity)
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
