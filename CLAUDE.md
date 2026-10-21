@@ -15,8 +15,9 @@ Feature roadmap: ../Dragly/SPEC.md.
 - The app is sandboxed: conversions save beside the originals only inside a folder the user granted once
   (`FolderAccess`, security-scoped bookmark); otherwise results go to temp folders and become temporary shelf items.
 - Drop targets in the shelf row: SwiftUI `onDrop` and in-place AppKit views can end up beneath SwiftUI's drawing
-  layers (`_NSGraphicsView`) and never receive the drag. The Convert card therefore attaches its AppKit catcher as
-  the topmost subview of the window's content view (`FileDropCatcher`). Check drop views with a subview walk.
+  layers (`_NSGraphicsView`) and never receive the drag (the shelf only accepted drops at its right edge). Use
+  DraglyKit's `.windowDropTarget(...)`, which puts an AppKit catcher on top of the window's content view; the
+  Convert card and the shelf panel both do.
 - The shelf's horizontal ScrollView content extends far past its visible bounds and covers views to its right
   for drags, which is why Convert sits left of the shelf.
 - Shelf context-menu submenu items get target/action assigned automatically in `presentContextMenu`; the

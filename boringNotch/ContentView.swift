@@ -354,25 +354,25 @@ struct ContentView: View {
               }
               .zIndex(2)
             if vm.notchState == .open {
-                VStack {
-                    // Home sits left of the shelf, so each tab slides in from and out to its own side.
+                // A ZStack, so the outgoing and incoming tab overlap while they cross-fade instead of
+                // stacking vertically and pushing each other up and down.
+                ZStack {
                     switch coordinator.currentView {
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
-                            .transition(.offset(x: -80).combined(with: .opacity))
+                            .transition(.opacity)
                     case .shelf:
                         ShelfView()
-                            .transition(.offset(x: 80).combined(with: .opacity))
+                            .transition(.opacity)
                     }
                 }
                 .offset(x: tabSwipeOffset)
-                .background {
-                    TabSwipeMonitor(
-                        isEnabled: vm.notchState == .open,
-                        canGo: canSwitchTab,
-                        onOffset: { offset in withAnimation(tabSpring) { tabSwipeOffset = offset } },
-                        onSwitch: switchTab)
-                }
+                .tabSwipe(
+                    isEnabled: vm.notchState == .open,
+                    acceptsWindow: { $0 is BoringNotchSkyLightWindow || $0 is BoringNotchWindow },
+                    canGo: canSwitchTab,
+                    onOffset: { offset in withAnimation(tabSpring) { tabSwipeOffset = offset } },
+                    onSwitch: switchTab)
                 .transition(
                     .scale(scale: 0.8, anchor: .top)
                     .combined(with: .opacity)

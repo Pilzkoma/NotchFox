@@ -6,8 +6,7 @@ import SwiftUI
 /// the conversion's progress afterwards.
 ///
 /// One drop target covers the whole card and tracks the drag location; the tile under the pointer is found
-/// from the tiles' frames. It is an AppKit view attached on top of the notch window's content: SwiftUI drop
-/// targets and in-place AppKit views both end up beneath SwiftUI's drawing layers there and never see the drag.
+/// from the tiles' frames.
 public struct ConvertDropTargets: View {
     private let formats: [OutputFormat]
     @Binding private var isTargeted: Bool
@@ -48,12 +47,11 @@ public struct ConvertDropTargets: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .coordinateSpace(name: Self.space)
-        .background {
-            FileDropCatcher(
-                operation: { hoveredFormat(at: $0) == nil ? [] : .copy },
-                onUpdate: { dragLocation = $0 },
-                onDrop: drop)
-        }
+        .windowDropTarget(
+            types: [.fileURL],
+            operation: { hoveredFormat(at: $0) == nil ? [] : .copy },
+            onUpdate: { dragLocation = $0 },
+            onDrop: drop)
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: showsTiles)
         .onChange(of: dragLocation != nil) { _, hovering in updateHover(hovering) }
         // The notch is always black, whatever the system appearance.
@@ -102,91 +100,14 @@ public struct ConvertDropTargets: View {
         }
     }
 
-    private func drop(at point: CGPoint, urls: [URL]) -> Bool {
+    private func drop(at point: CGPoint, pasteboard: NSPasteboard) -> Bool {
+        let urls = pasteboard.readObjects(
+            forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
         guard let format = hoveredFormat(at: point), !urls.isEmpty else { return false }
         collapseTask?.cancel()
         isExpanded = false
         onDrop(format, urls)
         return true
-    }
-}
-
-/// Places a file drop target over this view's frame as the topmost subview of the window's content view.
-/// Reports drag locations in this view's coordinates, top-left origin, matching SwiftUI's.
-private struct FileDropCatcher: NSViewRepresentable {
-    let operation: (CGPoint) -> NSDragOperation
-    let onUpdate: (CGPoint?) -> Void
-    let onDrop: (CGPoint, [URL]) -> Bool
-
-    func makeNSView(context: Context) -> AnchorView { AnchorView() }
-
-    func updateNSView(_ anchor: AnchorView, context: Context) {
-        anchor.catcher.operation = { operation(anchor.localPoint($0)) }
-        anchor.catcher.onUpdate = { onUpdate($0.map(anchor.localPoint)) }
-        anchor.catcher.onDrop = { onDrop(anchor.localPoint($0), $1) }
-        DispatchQueue.main.async { anchor.syncCatcher() }
-    }
-
-    static func dismantleNSView(_ anchor: AnchorView, coordinator: ()) {
-        anchor.catcher.removeFromSuperview()
-    }
-
-    final class AnchorView: NSView {
-        let catcher = CatcherView()
-        override var isFlipped: Bool { true }
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let content = window?.contentView else { return catcher.removeFromSuperview() }
-            content.addSubview(catcher, positioned: .above, relativeTo: nil)
-            syncCatcher()
-        }
-
-        override func setFrameSize(_ newSize: NSSize) {
-            super.setFrameSize(newSize)
-            syncCatcher()
-        }
-
-        func syncCatcher() {
-            guard let content = catcher.superview else { return }
-            catcher.frame = convert(bounds, to: content)
-        }
-
-        /// Converts a window point into this view's top-left coordinates.
-        func localPoint(_ windowPoint: NSPoint) -> CGPoint { convert(windowPoint, from: nil) }
-    }
-
-    final class CatcherView: NSView {
-        var operation: (NSPoint) -> NSDragOperation = { _ in [] }
-        var onUpdate: (NSPoint?) -> Void = { _ in }
-        var onDrop: (NSPoint, [URL]) -> Bool = { _, _ in false }
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            registerForDraggedTypes([.fileURL])
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        // Clicks pass through to the SwiftUI content beneath; only drags stop here.
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { update(sender) }
-        override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { update(sender) }
-        override func draggingExited(_ sender: (any NSDraggingInfo)?) { onUpdate(nil) }
-
-        override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-            onUpdate(nil)
-            let urls = sender.draggingPasteboard.readObjects(
-                forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-            return onDrop(sender.draggingLocation, urls)
-        }
-
-        private func update(_ sender: any NSDraggingInfo) -> NSDragOperation {
-            onUpdate(sender.draggingLocation)
-            return operation(sender.draggingLocation)
-        }
     }
 }
 

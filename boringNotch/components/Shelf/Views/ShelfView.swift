@@ -31,11 +31,14 @@ struct ShelfView: View {
                 formats: FormatCatalog.targets(for: convertSources),
                 isTargeted: $vm.convertZoneTargeting,
                 onDrop: convert)
+            // SwiftUI's onDrop only fired near the panel's right edge here, so the drop target is AppKit's.
             panel
                 .frame(maxWidth: .infinity)
-                .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
-                    handleDrop(providers: providers)
-                }
+                .windowDropTarget(
+                    types: [.fileURL, .URL, .string, .png, .tiff],
+                    operation: { _ in selection.isDragging ? [] : .copy },
+                    onUpdate: { vm.dragDetectorTargeting = $0 != nil },
+                    onDrop: { _, pasteboard in handleDrop(pasteboard) })
         }
         .onAppear { updateConvertSources(isDragging: vm.anyDropZoneTargeting) }
         .onChange(of: vm.anyDropZoneTargeting) { _, isDragging in
@@ -48,11 +51,29 @@ struct ShelfView: View {
         .quickLookPresenter(using: quickLookService)
     }
     
-    private func handleDrop(providers: [NSItemProvider]) -> Bool {
+    private func handleDrop(_ pasteboard: NSPasteboard) -> Bool {
         guard !selection.isDragging else { return false }
+        let providers = itemProviders(from: pasteboard)
+        guard !providers.isEmpty else { return false }
         vm.dropEvent = true
         ShelfStateViewModel.shared.load(providers)
         return true
+    }
+
+    /// Files and links first, then plain text, then raw image data, in the order ShelfDropService prefers.
+    private func itemProviders(from pasteboard: NSPasteboard) -> [NSItemProvider] {
+        if let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
+            return urls.map { NSItemProvider(object: $0 as NSURL) }
+        }
+        if let text = pasteboard.string(forType: .string) {
+            return [NSItemProvider(object: text as NSString)]
+        }
+        for type in [NSPasteboard.PasteboardType.png, .tiff] {
+            if let data = pasteboard.data(forType: type) {
+                return [NSItemProvider(item: data as NSData, typeIdentifier: type.rawValue)]
+            }
+        }
+        return []
     }
     
     private var clearButton: some View {
@@ -158,9 +179,6 @@ struct ShelfView: View {
                 .padding(-spacing)
                 .scrollIndicators(.never)
                 .overlay(alignment: .topTrailing) { clearButton }
-                .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
-                    handleDrop(providers: providers)
-                }
             }
         }
         .onAppear {
