@@ -26,7 +26,7 @@ struct TabSelectionView: View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
-                        withAnimation(.smooth) {
+                        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
                             coordinator.currentView = tab.view
                         }
                     }

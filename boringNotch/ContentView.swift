@@ -9,6 +9,7 @@
 import AVFoundation
 import Combine
 import Defaults
+import DraglyKit
 import KeyboardShortcuts
 import SwiftUI
 import SwiftUIIntrospect
@@ -28,6 +29,7 @@ struct ContentView: View {
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
+    @State private var tabSwipeOffset: CGFloat = .zero
 
     @State private var haptics: Bool = false
 
@@ -353,12 +355,23 @@ struct ContentView: View {
               .zIndex(2)
             if vm.notchState == .open {
                 VStack {
+                    // Home sits left of the shelf, so each tab slides in from and out to its own side.
                     switch coordinator.currentView {
                     case .home:
                         NotchHomeView(albumArtNamespace: albumArtNamespace)
+                            .transition(.offset(x: -80).combined(with: .opacity))
                     case .shelf:
                         ShelfView()
+                            .transition(.offset(x: 80).combined(with: .opacity))
                     }
+                }
+                .offset(x: tabSwipeOffset)
+                .background {
+                    TabSwipeMonitor(
+                        isEnabled: vm.notchState == .open,
+                        canGo: canSwitchTab,
+                        onOffset: { offset in withAnimation(tabSpring) { tabSwipeOffset = offset } },
+                        onSwitch: switchTab)
                 }
                 .transition(
                     .scale(scale: 0.8, anchor: .top)
@@ -566,6 +579,30 @@ struct ContentView: View {
     }
 
     // MARK: - Gesture Handling
+
+    private var tabSpring: Animation { .spring(response: 0.42, dampingFraction: 0.82) }
+
+    private func canSwitchTab(_ direction: TabSwipeTracker.Direction) -> Bool {
+        neighbourTab(direction) != nil
+    }
+
+    private func neighbourTab(_ direction: TabSwipeTracker.Direction) -> NotchViews? {
+        guard let index = tabs.firstIndex(where: { $0.view == coordinator.currentView }) else { return nil }
+        let target = direction == .next ? index + 1 : index - 1
+        return tabs.indices.contains(target) ? tabs[target].view : nil
+    }
+
+    /// Two-finger swipe across the open notch: fingers left show the next tab, right the previous one.
+    private func switchTab(_ direction: TabSwipeTracker.Direction) {
+        guard let target = neighbourTab(direction) else { return }
+        withAnimation(tabSpring) {
+            tabSwipeOffset = .zero
+            coordinator.currentView = target
+        }
+        if Defaults[.enableHaptics] {
+            haptics.toggle()
+        }
+    }
 
     private func handleDownGesture(translation: CGFloat, phase: NSEvent.Phase) {
         guard vm.notchState == .closed else { return }
