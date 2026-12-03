@@ -1,12 +1,12 @@
-# NotchBox (fork of Boring Notch)
+# NotchFox (fork of Boring Notch)
 
 Notch dashboard + file shelf + converter for macOS. Fork of TheBoredTeam/boring.notch (remote `upstream`),
 licensed GPL-3.0: keep the LICENSE and upstream copyright notices, and ship source to anyone who gets a build.
 Feature roadmap: ../Dragly/SPEC.md.
 
 ## Layout
-- `boringNotch/` — upstream app code (Swift 5 mode, macOS 15+, sandboxed); app target `NotchBox`.
-- `DraglyKit/` — our local Swift package (Swift 6, `swift test` from that folder). Put new NotchBox code here.
+- `boringNotch/` — upstream app code (Swift 5 mode, macOS 15+, sandboxed); app target `NotchFox` (renamed from NotchBox in Xcode).
+- `DraglyKit/` — our local Swift package (Swift 6, `swift test` from that folder). Put new NotchFox code here.
   (Named after the earlier working title; renaming it means changing the package reference in the project.)
 
 ## Gotchas
@@ -25,8 +25,11 @@ Feature roadmap: ../Dragly/SPEC.md.
 - Based on the upstream release tag v2.7.3, not `upstream/main` (main carries unreleased UI rework). Merge
   new release tags (`git merge v2.x.y`), not main. Keep diffs to upstream files small so merges stay easy.
 - After switching upstream versions, clean the build (stale Sparkle precompiled modules break the build).
-- The Sparkle updater is deliberately not started (`startingUpdater: false`) and the appcast keys are removed from
-  Info.plist: the upstream feed would replace NotchBox with Boring Notch. Add our own feed before re-enabling it.
+- The Sparkle updater stays off (`startingUpdater: false`) until our own EdDSA key exists: then set `SUFeedURL`
+  (our `updater/appcast.xml` on main) and `SUPublicEDKey` in Info.plist and start it. Never point it at the upstream
+  feed, which would replace NotchFox with Boring Notch. Release steps: docs/DISTRIBUTION.md.
+- The XPC helper keeps upstream's bundle id `theboringteam.boringnotch.BoringNotchXPCHelper` (internal, embedded in
+  the app, matches the service name in code); changing it means changing both.
 - App icon source: `Design/AppIcon.svg`. Render it to the sizes in `boringNotch/Assets.xcassets/AppIcon.appiconset`
   (16–1024 px); the onboarding mascot (`DraglyKit/Sources/DraglyKit/Resources/Mascot.png`) is the 512 px render.
 - `mediaremote-adapter/MediaRemoteAdapterTestClient` is copied as a plain resource, so Xcode doesn't sign it. It is

@@ -22,10 +22,10 @@ struct WelcomeView: View {
                     .offset(y: -5)
                     .background(SparkleView().opacity(0.6))
                 VStack(spacing: 8) {
-                    NotchBoxMascot()
+                    NotchFoxMascot()
                         .frame(width: 120, height: 120)
                         .padding(.bottom, 8)
-                    Text("NotchBox")
+                    Text("NotchFox")
                         .font(.system(.largeTitle, design: .default))
                         .fontWeight(.semibold)
                     Text("Welcome")

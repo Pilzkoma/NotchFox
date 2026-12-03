@@ -21,7 +21,7 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
-        // Not started: the upstream appcast would replace NotchBox with Boring Notch. NotchBox has no feed yet.
+        // Not started: the upstream appcast would replace NotchFox with Boring Notch. NotchFox has no feed yet.
         updaterController = SPUStandardUpdaterController(
             startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
 
@@ -30,13 +30,13 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("NotchBox", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("NotchFox", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
             Button("Settings") {
                 SettingsWindowController.shared.showWindow()
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             Divider()
-            Button("Restart NotchBox") {
+            Button("Restart NotchFox") {
                 ApplicationRelauncher.restart()
             }
             Button("Quit", role: .destructive) {

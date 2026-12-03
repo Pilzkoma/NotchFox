@@ -851,7 +851,7 @@ struct About: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
                                 .frame(width: 18)
-                            Text("Boring Notch on GitHub")
+                            Text("NotchFox on GitHub")
                                 .foregroundStyle(.white)
                         }
                         .contentShape(Rectangle())
@@ -862,7 +862,7 @@ struct About: View {
             }
             VStack(spacing: 0) {
                 Divider()
-                Text("NotchBox is based on Boring Notch by TheBoredTeam, licensed under GPL-3.0.")
+                Text("NotchFox is based on Boring Notch by TheBoredTeam, licensed under GPL-3.0.")
                     .foregroundStyle(.secondary)
                     .padding(.top, 5)
                     .padding(.bottom, 7)

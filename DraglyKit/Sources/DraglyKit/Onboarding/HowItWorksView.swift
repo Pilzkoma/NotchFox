@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The fox peeking out of the notch, as on the app icon.
-public struct NotchBoxMascot: View {
+public struct NotchFoxMascot: View {
     public init() {}
 
     public var body: some View {
@@ -25,7 +25,7 @@ public struct HowItWorksView: View {
 
     public var body: some View {
         VStack(spacing: 24) {
-            NotchBoxMascot()
+            NotchFoxMascot()
                 .frame(width: 84, height: 84)
                 .padding(.top, 36)
 

@@ -55,8 +55,8 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "folder.badge.plus"),
                     title: "Save Next to Originals",
-                    description: "NotchBox saves converted files right next to the originals. Choose your Home folder once to allow this. Without it, results stay on the shelf as temporary files.",
-                    privacyNote: "NotchBox only writes the files you convert. Nothing is uploaded or shared.",
+                    description: "NotchFox saves converted files right next to the originals. Choose your Home folder once to allow this. Without it, results stay on the shelf as temporary files.",
+                    privacyNote: "NotchFox only writes the files you convert. Nothing is uploaded or shared.",
                     onAllow: {
                         FolderAccess.shared.requestFolder()
                         withAnimation(Self.pageAnimation) {
@@ -75,7 +75,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "camera.fill"),
                     title: "Enable Camera Access",
-                    description: "NotchBox includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
+                    description: "NotchFox includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
                     privacyNote: "Your camera is never used without your consent, and nothing is recorded or stored.",
                     onAllow: {
                         Task {
@@ -97,7 +97,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "calendar"),
                     title: "Enable Calendar Access",
-                    description: "NotchBox can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
+                    description: "NotchFox can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
                     privacyNote: "Your calendar data is only used to show your events and is never shared.",
                     onAllow: {
                         Task {
@@ -119,7 +119,7 @@ struct OnboardingView: View {
                     PermissionRequestView(
                         icon: Image(systemName: "checklist"),
                         title: "Enable Reminders Access",
-                        description: "NotchBox can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
+                        description: "NotchFox can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
                         privacyNote: "Your reminders data is only used to show your reminders and is never shared.",
                         onAllow: {
                             Task {
@@ -141,7 +141,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "hand.raised.fill"),
                     title: "Enable Accessibility Access",
-                    description: "Accessibility access is required to replace system notifications with the NotchBox HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
+                    description: "Accessibility access is required to replace system notifications with the NotchFox HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
                     privacyNote: "Accessibility access is used only to improve media and brightness notifications. No data is collected or shared.",
                     onAllow: {
                         Task {
