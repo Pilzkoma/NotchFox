@@ -28,8 +28,9 @@ Feature roadmap: ../Dragly/SPEC.md.
 - The Sparkle updater stays off (`startingUpdater: false`) until our own EdDSA key exists: then set `SUFeedURL`
   (our `updater/appcast.xml` on main) and `SUPublicEDKey` in Info.plist and start it. Never point it at the upstream
   feed, which would replace NotchFox with Boring Notch. Release steps: docs/DISTRIBUTION.md.
-- The XPC helper keeps upstream's bundle id `theboringteam.boringnotch.BoringNotchXPCHelper` (internal, embedded in
-  the app, matches the service name in code); changing it means changing both.
+- The XPC helper's bundle id is `com.lasse.notchfox.XPCHelper` (set on the BoringNotchXPCHelper target in Xcode) and
+  must equal the service name in `XPCHelperClient.swift`. Upstream's `theboringteam…` id belongs to their team:
+  automatic signing fails with "Communication with Apple failed" if it is used.
 - App icon source: `Design/AppIcon.svg`. Render it to the sizes in `boringNotch/Assets.xcassets/AppIcon.appiconset`
   (16–1024 px); the onboarding mascot (`DraglyKit/Sources/DraglyKit/Resources/Mascot.png`) is the 512 px render.
 - `mediaremote-adapter/MediaRemoteAdapterTestClient` is copied as a plain resource, so Xcode doesn't sign it. It is
