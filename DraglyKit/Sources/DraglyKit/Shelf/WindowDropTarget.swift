@@ -1,12 +1,14 @@
 import AppKit
+import OSLog
 import SwiftUI
 
 public extension View {
-    /// An AppKit drop target over this view's frame, placed as the topmost subview of the window's content view.
+    /// An AppKit drop target over this view's frame that works in the notch window.
     ///
-    /// SwiftUI's own drop targets in the notch window only respond where nothing is drawn above them, and AppKit
-    /// views placed in the layout end up beneath SwiftUI's drawing layers; one on top of everything always
-    /// receives the drag. Locations are in this view's coordinates with a top-left origin, matching SwiftUI's.
+    /// SwiftUI's own drop targets there only respond where nothing is drawn above them, and AppKit views placed in
+    /// the layout end up beneath SwiftUI's drawing layers. So each window gets one `WindowDropRouter` above the
+    /// whole content, outside the SwiftUI hosting view, and it hands each drag to the target under the pointer.
+    /// Locations are in this view's coordinates with a top-left origin, matching SwiftUI's.
     func windowDropTarget(
         types: [NSPasteboard.PasteboardType],
         operation: @escaping (CGPoint) -> NSDragOperation,
@@ -25,94 +27,160 @@ private struct WindowDropTarget: NSViewRepresentable {
     let onUpdate: (CGPoint?) -> Void
     let onDrop: (CGPoint, NSPasteboard) -> Bool
 
-    func makeNSView(context: Context) -> AnchorView {
-        let anchor = AnchorView()
-        anchor.catcher.registerForDraggedTypes(types)
-        return anchor
+    func makeNSView(context: Context) -> DropAnchorView { DropAnchorView() }
+
+    func updateNSView(_ anchor: DropAnchorView, context: Context) {
+        anchor.types = types
+        anchor.operation = operation
+        anchor.onUpdate = onUpdate
+        anchor.onDrop = onDrop
     }
 
-    func updateNSView(_ anchor: AnchorView, context: Context) {
-        anchor.catcher.operation = { operation(anchor.localPoint($0)) }
-        anchor.catcher.onUpdate = { onUpdate($0.map(anchor.localPoint)) }
-        anchor.catcher.onDrop = { onDrop(anchor.localPoint($0), $1) }
-        DispatchQueue.main.async { anchor.syncCatcher() }
+    static func dismantleNSView(_ anchor: DropAnchorView, coordinator: ()) {
+        anchor.unregister()
+    }
+}
+
+/// Marks a drop target's place in the layout. It never receives drags itself: the window's router asks it, at
+/// drag time, whether the pointer is inside its current bounds, so layout changes can't leave it stale.
+final class DropAnchorView: NSView {
+    var types: [NSPasteboard.PasteboardType] = [] {
+        didSet { if types != oldValue { router?.refreshTypes() } }
+    }
+    var operation: (CGPoint) -> NSDragOperation = { _ in [] }
+    var onUpdate: (CGPoint?) -> Void = { _ in }
+    var onDrop: (CGPoint, NSPasteboard) -> Bool = { _, _ in false }
+
+    private weak var router: WindowDropRouter?
+
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        unregister()
+        guard let window else { return }
+        router = WindowDropRouter.router(for: window)
+        router?.add(self)
     }
 
-    static func dismantleNSView(_ anchor: AnchorView, coordinator: ()) {
-        anchor.detach()
+    func unregister() {
+        router?.remove(self)
+        router = nil
     }
 
-    /// Marks the target's place in the layout and keeps the catcher on top of the window aligned with it.
-    final class AnchorView: NSView {
-        let catcher = CatcherView()
-        private var frameObservers: [NSObjectProtocol] = []
+    /// Converts a window point into this view's top-left coordinates.
+    func localPoint(_ windowPoint: NSPoint) -> CGPoint { convert(windowPoint, from: nil) }
 
-        override var isFlipped: Bool { true }
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    /// Whether a drag at this window point is meant for this target.
+    func accepts(windowPoint: NSPoint, pasteboardTypes: [NSPasteboard.PasteboardType]) -> Bool {
+        window != nil && !isHiddenOrHasHiddenAncestor
+            && bounds.contains(localPoint(windowPoint))
+            && !Set(types).isDisjoint(with: pasteboardTypes)
+    }
+}
 
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            detach()
-            guard let content = window?.contentView else { return }
-            content.addSubview(catcher, positioned: .above, relativeTo: nil)
-            observeFrames(upTo: content)
-            syncCatcher()
-        }
+/// One per window, covering the whole window above the content view. Dispatches drags to the anchors.
+final class WindowDropRouter: NSView {
+    private static let logger = Logger(subsystem: "com.lasse.notchfox", category: "WindowDropRouter")
+    private static let routers = NSMapTable<NSWindow, WindowDropRouter>.weakToStrongObjects()
 
-        override func setFrameSize(_ newSize: NSSize) {
-            super.setFrameSize(newSize)
-            syncCatcher()
-        }
+    private var anchors: [Weak] = []
+    private weak var current: DropAnchorView?
 
-        func syncCatcher() {
-            guard let content = catcher.superview else { return }
-            catcher.frame = convert(bounds, to: content)
-        }
+    static func router(for window: NSWindow) -> WindowDropRouter {
+        let router = routers.object(forKey: window) ?? {
+            let created = WindowDropRouter()
+            routers.setObject(created, forKey: window)
+            return created
+        }()
+        router.install(in: window)
+        return router
+    }
 
-        func detach() {
-            frameObservers.forEach(NotificationCenter.default.removeObserver)
-            frameObservers = []
-            catcher.removeFromSuperview()
-        }
-
-        /// Converts a window point into this view's top-left coordinates.
-        func localPoint(_ windowPoint: NSPoint) -> CGPoint { convert(windowPoint, from: nil) }
-
-        /// SwiftUI moves the hosting views above this one rather than this view itself, so follow all of them.
-        private func observeFrames(upTo content: NSView) {
-            var view: NSView? = self
-            while let current = view, current !== content {
-                current.postsFrameChangedNotifications = true
-                frameObservers.append(NotificationCenter.default.addObserver(
-                    forName: NSView.frameDidChangeNotification, object: current, queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.syncCatcher() }
-                })
-                view = current.superview
-            }
+    /// Sits in the content view's superview (the window frame), above the SwiftUI hosting view: SwiftUI doesn't
+    /// support foreign subviews inside its hosting view. Re-run on every registration so it stays on top.
+    private func install(in window: NSWindow) {
+        guard let content = window.contentView else { return }
+        let host = content.superview ?? content
+        frame = host.bounds
+        autoresizingMask = [.width, .height]
+        if host === content {
+            content.addSubview(self, positioned: .above, relativeTo: nil)
+        } else {
+            host.addSubview(self, positioned: .above, relativeTo: content)
         }
     }
 
-    final class CatcherView: NSView {
-        var operation: (NSPoint) -> NSDragOperation = { _ in [] }
-        var onUpdate: (NSPoint?) -> Void = { _ in }
-        var onDrop: (NSPoint, NSPasteboard) -> Bool = { _, _ in false }
+    func add(_ anchor: DropAnchorView) {
+        anchors.removeAll { $0.view == nil || $0.view === anchor }
+        anchors.append(Weak(view: anchor))
+        refreshTypes()
+        Self.logger.debug("Drop target added (\(self.anchors.count) in window)")
+    }
 
-        // Clicks pass through to the SwiftUI content beneath; only drags stop here.
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    func remove(_ anchor: DropAnchorView) {
+        anchors.removeAll { $0.view == nil || $0.view === anchor }
+        if current === anchor { current = nil }
+        refreshTypes()
+    }
 
-        override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation { update(sender) }
-        override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { update(sender) }
-        override func draggingExited(_ sender: (any NSDraggingInfo)?) { onUpdate(nil) }
+    func refreshTypes() {
+        unregisterDraggedTypes()
+        let types = Set(anchors.compactMap(\.view).flatMap(\.types))
+        if !types.isEmpty { registerForDraggedTypes(Array(types)) }
+    }
 
-        override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-            onUpdate(nil)
-            return onDrop(sender.draggingLocation, sender.draggingPasteboard)
+    /// The most recently added target under the point wins, matching SwiftUI's drawing order for overlaps.
+    func target(at windowPoint: NSPoint, pasteboardTypes: [NSPasteboard.PasteboardType]) -> DropAnchorView? {
+        anchors.reversed().compactMap(\.view).first {
+            $0.accepts(windowPoint: windowPoint, pasteboardTypes: pasteboardTypes)
         }
+    }
 
-        private func update(_ sender: any NSDraggingInfo) -> NSDragOperation {
-            onUpdate(sender.draggingLocation)
-            return operation(sender.draggingLocation)
+    // Clicks pass through to the content beneath; only drags stop here.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let operation = update(sender)
+        if current == nil { Self.logger.info("Drag entered the window outside every drop target") }
+        return operation
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { update(sender) }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        current?.onUpdate(nil)
+        current = nil
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        let point = sender.draggingLocation
+        current?.onUpdate(nil)
+        current = nil
+        guard let anchor = target(at: point, pasteboardTypes: sender.draggingPasteboard.types ?? []) else {
+            Self.logger.notice("Drop at \(point.debugDescription) matched no drop target")
+            return false
         }
+        let accepted = anchor.onDrop(anchor.localPoint(point), sender.draggingPasteboard)
+        Self.logger.info("Drop handled: \(accepted)")
+        return accepted
+    }
+
+    private func update(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let point = sender.draggingLocation
+        let anchor = target(at: point, pasteboardTypes: sender.draggingPasteboard.types ?? [])
+        if anchor !== current {
+            current?.onUpdate(nil)
+            current = anchor
+        }
+        guard let anchor else { return [] }
+        let local = anchor.localPoint(point)
+        anchor.onUpdate(local)
+        return anchor.operation(local)
+    }
+
+    private struct Weak {
+        weak var view: DropAnchorView?
     }
 }

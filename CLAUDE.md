@@ -14,10 +14,10 @@ Feature roadmap: ../Dragly/SPEC.md.
   `project.pbxproj` by hand; add new code to DraglyKit instead and only edit existing upstream files.
 - The app is sandboxed: conversions save beside the originals only inside a folder the user granted once
   (`FolderAccess`, security-scoped bookmark); otherwise results go to temp folders and become temporary shelf items.
-- Drop targets in the shelf row: SwiftUI `onDrop` and in-place AppKit views can end up beneath SwiftUI's drawing
-  layers (`_NSGraphicsView`) and never receive the drag (the shelf only accepted drops at its right edge). Use
-  DraglyKit's `.windowDropTarget(...)`, which puts an AppKit catcher on top of the window's content view; the
-  Convert card and the shelf panel both do.
+- Drop targets in the notch window: SwiftUI `onDrop` and in-place AppKit views can end up beneath SwiftUI's drawing
+  layers and never receive the drag. Use DraglyKit's `.windowDropTarget(...)`: one `WindowDropRouter` per window sits
+  in the window frame above the hosting view (SwiftUI doesn't support foreign subviews inside it; doing that broke
+  drops after display changes) and picks the target under the pointer at drag time. Logs: category `WindowDropRouter`.
 - The shelf's horizontal ScrollView content extends far past its visible bounds and covers views to its right
   for drags, which is why Convert sits left of the shelf.
 - Shelf context-menu submenu items get target/action assigned automatically in `presentContextMenu`; the
