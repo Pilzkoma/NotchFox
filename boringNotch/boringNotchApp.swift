@@ -193,27 +193,48 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let uuid = screen.displayUUID else { return }
         
         let screenFrame = screen.frame
-        let notchHeight = openNotchSize.height
-        let notchWidth = openNotchSize.width
-        
-        // Create notch region at the top-center of the screen where an open notch would occupy
+
+        // A drag opens the notch only when it is over the closed notch (with a small margin)...
+        let closedSize = getClosedNotchSize(screenUUID: uuid)
+        let margin: CGFloat = 16
         let notchRegion = CGRect(
-            x: screenFrame.midX - notchWidth / 2,
-            y: screenFrame.maxY - notchHeight,
-            width: notchWidth,
-            height: notchHeight
+            x: screenFrame.midX - closedSize.width / 2 - margin,
+            y: screenFrame.maxY - closedSize.height - margin,
+            width: closedSize.width + margin * 2,
+            height: closedSize.height + margin
         )
-        
-        let detector = DragDetector(notchRegion: notchRegion)
-        
+        // ...and closes it again when it leaves the area the open notch occupies.
+        let panelRegion = CGRect(
+            x: screenFrame.midX - openNotchSize.width / 2,
+            y: screenFrame.maxY - openNotchSize.height,
+            width: openNotchSize.width,
+            height: openNotchSize.height
+        )
+
+        let detector = DragDetector(notchRegion: notchRegion, exitRegion: panelRegion)
+
         detector.onDragEntersNotchRegion = { [weak self] in
             Task { @MainActor in
                 self?.handleDragEntersNotchRegion(onScreen: screen)
             }
         }
-        
+
+        detector.onDragExitsNotchRegion = { [weak self] in
+            Task { @MainActor in
+                self?.handleDragExitsNotchRegion(onScreen: screen)
+            }
+        }
+
         dragDetectors[uuid] = detector
         detector.startMonitoring()
+    }
+
+    /// The drag that opened the notch left it without dropping anything: close it again.
+    private func handleDragExitsNotchRegion(onScreen screen: NSScreen) {
+        guard let uuid = screen.displayUUID, !SharingStateManager.shared.preventNotchClose else { return }
+        let viewModel = Defaults[.showOnAllDisplays] ? viewModels[uuid] : (window?.screen == screen ? vm : nil)
+        guard let viewModel, viewModel.notchState == .open else { return }
+        viewModel.close()
     }
 
     private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {

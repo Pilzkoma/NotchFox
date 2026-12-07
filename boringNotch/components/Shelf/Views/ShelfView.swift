@@ -53,29 +53,13 @@ struct ShelfView: View {
     
     private func handleDrop(_ pasteboard: NSPasteboard) -> Bool {
         guard !selection.isDragging else { return false }
-        let providers = itemProviders(from: pasteboard)
+        let providers = pasteboard.dropItemProviders()
         guard !providers.isEmpty else { return false }
         vm.dropEvent = true
         ShelfStateViewModel.shared.load(providers)
         return true
     }
 
-    /// Files and links first, then plain text, then raw image data, in the order ShelfDropService prefers.
-    private func itemProviders(from pasteboard: NSPasteboard) -> [NSItemProvider] {
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
-            return urls.map { NSItemProvider(object: $0 as NSURL) }
-        }
-        if let text = pasteboard.string(forType: .string) {
-            return [NSItemProvider(object: text as NSString)]
-        }
-        for type in [NSPasteboard.PasteboardType.png, .tiff] {
-            if let data = pasteboard.data(forType: type) {
-                return [NSItemProvider(item: data as NSData, typeIdentifier: type.rawValue)]
-            }
-        }
-        return []
-    }
-    
     private var clearButton: some View {
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tvm.removeAll() }

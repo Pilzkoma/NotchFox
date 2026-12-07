@@ -184,3 +184,22 @@ final class WindowDropRouter: NSView {
         weak var view: DropAnchorView?
     }
 }
+
+public extension NSPasteboard {
+    /// The dragged content as item providers, for drop handlers written against `NSItemProvider`: files and links
+    /// first, then plain text, then raw image data, in the order ShelfDropService prefers.
+    func dropItemProviders() -> [NSItemProvider] {
+        if let urls = readObjects(forClasses: [NSURL.self]) as? [URL], !urls.isEmpty {
+            return urls.map { NSItemProvider(object: $0 as NSURL) }
+        }
+        if let text = string(forType: .string) {
+            return [NSItemProvider(object: text as NSString)]
+        }
+        for type in [NSPasteboard.PasteboardType.png, .tiff] {
+            if let data = data(forType: type) {
+                return [NSItemProvider(item: data as NSData, typeIdentifier: type.rawValue)]
+            }
+        }
+        return []
+    }
+}

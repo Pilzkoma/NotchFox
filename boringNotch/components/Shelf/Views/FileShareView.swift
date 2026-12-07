@@ -7,6 +7,7 @@
 
 import AppKit
 import Defaults
+import DraglyKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -26,12 +27,12 @@ struct FileShareView: View {
     var body: some View {
         dropArea
             .background(NSViewHost(view: $hostView))
-            .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data, .image], isTargeted: $vm.dropZoneTargeting) { providers in
-                interactionNonce = .init()
-                vm.dropEvent = true
-                Task { await handleDrop(providers) }
-                return true
-            }
+            // SwiftUI's onDrop never fires here: the window's drop router sits above SwiftUI and takes every drag.
+            .windowDropTarget(
+                types: [.fileURL, .URL, .string, .png, .tiff],
+                operation: { _ in .copy },
+                onUpdate: { vm.dropZoneTargeting = $0 != nil },
+                onDrop: { _, pasteboard in accept(pasteboard.dropItemProviders()) })
             .onTapGesture {
                 Task {
                     await handleClick()
@@ -106,6 +107,14 @@ struct FileShareView: View {
     }
 
     // MARK: - Actions
+
+    private func accept(_ providers: [NSItemProvider]) -> Bool {
+        guard !providers.isEmpty else { return false }
+        interactionNonce = .init()
+        vm.dropEvent = true
+        Task { await handleDrop(providers) }
+        return true
+    }
 
     private func handleDrop(_ providers: [NSItemProvider]) async {
         isProcessing = true

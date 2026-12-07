@@ -511,14 +511,16 @@ struct ContentView: View {
     @ViewBuilder
     var dragDetector: some View {
         if Defaults[.boringShelf] && vm.notchState == .closed {
+            // Only the closed notch (plus a small margin) opens the shelf, not the whole transparent window.
             Color.clear
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: vm.closedNotchSize.width + 32, height: vm.effectiveClosedNotchHeight + 16)
                 .contentShape(Rectangle())
         .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
             vm.dropEvent = true
             ShelfStateViewModel.shared.load(providers)
             return true
         }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {
             EmptyView()
         }

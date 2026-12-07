@@ -29,11 +29,15 @@ final class DragDetector {
     private var isContentDragging: Bool = false
     private var hasEnteredNotchRegion: Bool = false
 
+    /// Where a drag opens the notch: the closed notch itself.
     private let notchRegion: CGRect
+    /// What the drag must leave, once it opened the notch, for the notch to close again: the open panel.
+    private let exitRegion: CGRect
     private let dragPasteboard = NSPasteboard(name: .drag)
 
-    init(notchRegion: CGRect) {
+    init(notchRegion: CGRect, exitRegion: CGRect) {
         self.notchRegion = notchRegion
+        self.exitRegion = exitRegion.union(notchRegion)
     }
 
     // MARK: - Private Helpers
@@ -77,12 +81,11 @@ final class DragDetector {
                 let mouseLocation = NSEvent.mouseLocation
                 self.onDragMove?(mouseLocation)
                 
-                // Track notch region entry/exit
-                let containsMouse = self.notchRegion.contains(mouseLocation)
-                if containsMouse && !self.hasEnteredNotchRegion {
+                // Enter over the closed notch; exit only once the drag leaves the whole open panel
+                if !self.hasEnteredNotchRegion && self.notchRegion.contains(mouseLocation) {
                     self.hasEnteredNotchRegion = true
                     self.onDragEntersNotchRegion?()
-                } else if !containsMouse && self.hasEnteredNotchRegion {
+                } else if self.hasEnteredNotchRegion && !self.exitRegion.contains(mouseLocation) {
                     self.hasEnteredNotchRegion = false
                     self.onDragExitsNotchRegion?()
                 }
