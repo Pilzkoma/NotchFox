@@ -29,9 +29,9 @@ struct FileShareView: View {
             .background(NSViewHost(view: $hostView))
             // SwiftUI's onDrop never fires here: the window's drop router sits above SwiftUI and takes every drag.
             .windowDropTarget(
-                types: [.fileURL, .URL, .string, .png, .tiff],
+                types: .shelfDrop,
                 operation: { _ in .copy },
-                onUpdate: { vm.dropZoneTargeting = $0 != nil },
+                onUpdate: { if vm.dropZoneTargeting != ($0 != nil) { vm.dropZoneTargeting = $0 != nil } },
                 onDrop: { _, pasteboard in accept(pasteboard.dropItemProviders()) })
             .onTapGesture {
                 Task {

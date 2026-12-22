@@ -23,7 +23,7 @@ NotchFox converts files locally and uploads nothing. See the
 ## Credits and license
 
 NotchFox is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam and its
-contributors, and like the original it is licensed under the **GPL-3.0** (see [LICENSE](LICENSE)). The shelf
+contributors, modified since October 2026 (see the commit history for dates and changes), and like the original it is licensed under the **GPL-3.0** (see [LICENSE](LICENSE)). The shelf
 converter and the NotchFox additions live in `DraglyKit/`. If you like the notch features, please consider
 [supporting Boring Notch](https://buymeacoffee.com/jfxh67wvfxq).
 

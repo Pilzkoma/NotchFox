@@ -234,7 +234,7 @@ struct MusicControlsView: View {
     }
 
     private var musicSlider: some View {
-        TimelineView(.animation(minimumInterval: musicManager.playbackRate > 0 ? 0.1 : nil)) { timeline in
+        TimelineView(.animation(minimumInterval: 0.1, paused: !musicManager.isPlaying)) { timeline in
             MusicSliderView(
                 sliderValue: $sliderValue,
                 duration: $musicManager.songDuration,
@@ -546,10 +546,16 @@ struct MusicSliderView: View {
             )
             .font(.caption)
         }
-        .onChange(of: currentDate) {
-           guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
-            sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: currentDate)
-        }
+        .onChange(of: currentDate) { showPosition(at: currentDate) }
+        // The timeline stands still while paused: follow jumps and track changes directly
+        .onAppear { showPosition(at: Date()) }
+        .onChange(of: elapsedTime) { showPosition(at: Date()) }
+        .onChange(of: isPlaying) { showPosition(at: Date()) }
+    }
+
+    private func showPosition(at date: Date) {
+        guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
+        sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: date)
     }
 
     func timeString(from seconds: Double) -> String {

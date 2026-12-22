@@ -15,15 +15,15 @@ concurrency:
 
 jobs:
   build:
-    name: Build Boring Notch
+    name: Build NotchFox
     strategy:
       matrix:
         platform:
           - macOS
         xcode:
-          - ^16
+          - ^26
         scheme:
-          - boringNotch
+          - NotchBox
     runs-on: macos-latest
     steps:
     - name: Code Checkout

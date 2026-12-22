@@ -64,7 +64,8 @@ class BoringViewModel: NSObject, ObservableObject {
             .map { shelf, drag, general, convert in
                 shelf || drag || general || convert
             }
-            .assign(to: \.anyDropZoneTargeting, on: self)
+            .removeDuplicates()
+            .sink { [weak self] in self?.anyDropZoneTargeting = $0 }
             .store(in: &cancellables)
         
         setupDetectorObserver()
@@ -212,9 +213,9 @@ class BoringViewModel: NSObject, ObservableObject {
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
         // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
-    if !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] {
+        if Defaults[.boringShelf] && !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] {
             coordinator.currentView = .shelf
-        } else if !coordinator.openLastTabByDefault {
+        } else if !coordinator.openLastTabByDefault || !Defaults[.boringShelf] {
             coordinator.currentView = .home
         }
     }

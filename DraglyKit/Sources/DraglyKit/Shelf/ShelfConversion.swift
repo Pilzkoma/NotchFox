@@ -35,7 +35,8 @@ public enum ShelfConversion {
     }
 
     /// Converts each source beside its original when it lies inside `writableRoot`; otherwise into its own
-    /// new temporary folder, the layout the shelf's temporary-file cleanup expects.
+    /// new temporary folder, the layout the shelf's temporary-file cleanup expects. A source whose own folder
+    /// turns out not to be writable goes to a temporary folder as well.
     /// The caller must already hold security-scoped access to the sources and the root.
     public static func convert(
         _ sources: [URL], to format: OutputFormat, settings: ConversionSettings, writableRoot: URL?
@@ -44,22 +45,50 @@ public enum ShelfConversion {
         let converter = FileConverter()
         for source in sources {
             let besideOriginal = writableRoot.map { FolderAccess.folder($0, contains: source) } ?? false
-            let folder = besideOriginal ? nil : FileManager.default.temporaryDirectory
-                .appending(path: UUID().uuidString, directoryHint: .isDirectory)
-            var perSource = settings
-            perSource.outputFolder = folder
             do {
-                if let folder {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                if besideOriginal, let outputs = try await convertInPlace(source, to: format, settings, converter) {
+                    result.saved += outputs
+                } else {
+                    result.parked += try await convertToTemporaryFolder(source, to: format, settings, converter)
                 }
-                let outputs = try await converter.convert(source, to: format, settings: perSource)
-                if besideOriginal { result.saved += outputs } else { result.parked += outputs }
             } catch {
-                if let folder { try? FileManager.default.removeItem(at: folder) }
                 logger.error("Converting \(source.lastPathComponent, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
                 result.failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
             }
         }
         return result
+    }
+
+    /// Nil when the result couldn't be written there; errors about the source itself are thrown.
+    private static func convertInPlace(
+        _ source: URL, to format: OutputFormat, _ settings: ConversionSettings, _ converter: FileConverter
+    ) async throws -> [URL]? {
+        guard FileManager.default.isWritableFile(atPath: source.deletingLastPathComponent().path) else { return nil }
+        var settings = settings
+        settings.outputFolder = nil
+        do {
+            return try await converter.convert(source, to: format, settings: settings)
+        } catch let error as ConversionError {
+            if case .encodeFailed = error { return nil }
+            throw error
+        } catch {
+            logger.notice("Saving beside the original failed, using a temporary folder: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    private static func convertToTemporaryFolder(
+        _ source: URL, to format: OutputFormat, _ settings: ConversionSettings, _ converter: FileConverter
+    ) async throws -> [URL] {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var settings = settings
+        settings.outputFolder = folder
+        do {
+            return try await converter.convert(source, to: format, settings: settings)
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
     }
 }

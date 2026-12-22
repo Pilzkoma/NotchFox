@@ -35,9 +35,12 @@ struct ShelfView: View {
             panel
                 .frame(maxWidth: .infinity)
                 .windowDropTarget(
-                    types: [.fileURL, .URL, .string, .png, .tiff],
+                    types: .shelfDrop,
                     operation: { _ in selection.isDragging ? [] : .copy },
-                    onUpdate: { vm.dragDetectorTargeting = $0 != nil },
+                    onUpdate: { location in
+                        // Called for every mouse move: publish only changes, or the whole notch redraws each time
+                        if vm.dragDetectorTargeting != (location != nil) { vm.dragDetectorTargeting = location != nil }
+                    },
                     onDrop: { _, pasteboard in handleDrop(pasteboard) })
         }
         .onAppear { updateConvertSources(isDragging: vm.anyDropZoneTargeting) }

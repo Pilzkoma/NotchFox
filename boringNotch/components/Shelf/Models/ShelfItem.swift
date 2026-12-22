@@ -6,7 +6,9 @@
 //
 
 import AppKit
+import DraglyKit
 import Foundation
+import UniformTypeIdentifiers
 
 enum ShelfItemKind: Codable, Equatable, Sendable {
     case file(bookmark: Data)
@@ -63,7 +65,7 @@ struct ShelfItem: Identifiable, Codable, Equatable, Sendable {
         switch kind {
         case .file(let bookmarkData):
             let bookmark = Bookmark(data: bookmarkData)
-            guard let resolvedURL = bookmark.resolveURL() else { return "" }
+            guard let resolvedURL = bookmark.resolveURL() else { return OfflineVolume.fileName(ofBookmark: bookmarkData) ?? "" }
             
             // Check for stored data files (text blocks, weblocs, etc.) to provide friendly names
             if resolvedURL.pathExtension.lowercased() == "json" && resolvedURL.path.contains("TextBlocks") {
@@ -136,7 +138,7 @@ struct ShelfItem: Identifiable, Codable, Equatable, Sendable {
         if let resolvedURL = ShelfStateViewModel.shared.resolveFileURL(for: self) {
             return NSWorkspace.shared.icon(forFile: resolvedURL.path)
         }
-        return NSImage()
+        return NSWorkspace.shared.icon(for: .data)
     }
     
 

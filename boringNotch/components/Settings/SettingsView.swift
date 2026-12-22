@@ -7,6 +7,7 @@
 
 import AVFoundation
 import Defaults
+import DraglyKit
 import EventKit
 import KeyboardShortcuts
 import LaunchAtLogin
@@ -920,6 +921,7 @@ struct Shelf: View {
                 Defaults.Toggle(key: .autoRemoveShelfItems) {
                     Text("Remove from shelf after dragging")
                 }
+                ConversionFolderRow()
 
             } header: {
                 HStack {

@@ -52,8 +52,13 @@ final class MediaKeyInterceptor {
             options: .defaultTap,
             eventsOfInterest: CGEventMask(mask),
             callback: { _, type, cgEvent, userInfo in
-                guard let userInfo else { return Unmanaged.passRetained(cgEvent) }
+                guard let userInfo else { return Unmanaged.passUnretained(cgEvent) }
                 let interceptor = Unmanaged<MediaKeyInterceptor>.fromOpaque(userInfo).takeUnretainedValue()
+                if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                    // macOS switches the tap off after one slow response and never turns it back on by itself
+                    if let tap = interceptor.eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
+                    return Unmanaged.passUnretained(cgEvent)
+                }
                 return interceptor.handleSystemDefined(event: cgEvent)
             },
             userInfo: UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
@@ -83,7 +88,7 @@ final class MediaKeyInterceptor {
 
     private func handleSystemDefined(event cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
         guard let nsEvent = NSEvent(cgEvent: cgEvent), nsEvent.type == .systemDefined, nsEvent.subtype.rawValue == 8 else {
-            return Unmanaged.passRetained(cgEvent)
+            return Unmanaged.passUnretained(cgEvent)
         }
         let data1 = nsEvent.data1
         let keyCode = (data1 & 0xFFFF_0000) >> 16
@@ -93,9 +98,9 @@ final class MediaKeyInterceptor {
         // Only handle the key-down event to avoid duplicate handling.
         let isKeyDown = (stateByte == 0xA)
 
-        guard isKeyDown else { return Unmanaged.passRetained(cgEvent) }
+        guard isKeyDown else { return Unmanaged.passUnretained(cgEvent) }
         guard let nx = NXKeyType(rawValue: keyCode) else {
-                return Unmanaged.passRetained(cgEvent)
+                return Unmanaged.passUnretained(cgEvent)
             }
         // Inspect modifier flags to support option/shift/command behaviors
         let flags = nsEvent.modifierFlags

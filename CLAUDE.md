@@ -18,6 +18,13 @@ Feature roadmap: ../Dragly/SPEC.md.
   layers and never receive the drag. Use DraglyKit's `.windowDropTarget(...)`: one `WindowDropRouter` per window sits
   in the window frame above the hosting view (SwiftUI doesn't support foreign subviews inside it; doing that broke
   drops after display changes) and picks the target under the pointer at drag time. Logs: category `WindowDropRouter`.
+- `onUpdate` of a drop target runs for every mouse move: publish to the view model only on change, or the whole notch
+  redraws. Take `types: .shelfDrop` for targets that accept anything; it includes file promises (Mail, Photos), which
+  are written to our temporary folder and become temporary shelf items.
+- Shelf items whose disk isn't mounted stay (`OfflineVolume`); only files that are really gone are dropped.
+- The Now Playing adapter (perl) runs through DraglyKit's `LineProcess`. It ends when `NowPlayingController` is released,
+  so never capture the controller strongly in its callbacks. Updates are diffs: a missing key means "unchanged",
+  an explicit null means "gone".
 - The shelf's horizontal ScrollView content extends far past its visible bounds and covers views to its right
   for drags, which is why Convert sits left of the shelf.
 - Shelf context-menu submenu items get target/action assigned automatically in `presentContextMenu`; the

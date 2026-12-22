@@ -25,7 +25,9 @@ struct ShelfDropService {
     private static func processProvider(_ provider: NSItemProvider) async -> ShelfItem? {
         if let actualFileURL = await provider.extractFileURL() {
             if let bookmark = createBookmark(for: actualFileURL) {
-                return await ShelfItem(kind: .file(bookmark: bookmark), isTemporary: false)
+                // Promised files (Mail, Photos) were written to our own temporary folder and are ours to delete
+                let isOurs = actualFileURL.path.hasPrefix(NSTemporaryDirectory())
+                return await ShelfItem(kind: .file(bookmark: bookmark), isTemporary: isOurs)
             }
             return nil
         }

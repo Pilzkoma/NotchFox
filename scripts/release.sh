@@ -23,6 +23,9 @@ spctl --assess --type execute "$APP"
 echo "==> Building $DMG"
 mkdir -p "$DIST"
 cp -R "$APP" "$STAGING/"
+# The GPL and the BSD notice of MediaRemoteAdapter have to reach everyone who gets the app.
+cp "$ROOT/LICENSE" "$STAGING/LICENSE.txt"
+cp "$ROOT/THIRD_PARTY_LICENSES" "$STAGING/THIRD_PARTY_LICENSES.txt"
 ln -s /Applications "$STAGING/Applications"
 hdiutil create -volname "NotchFox" -srcfolder "$STAGING" -ov -format UDZO "$DMG"
 

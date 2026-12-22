@@ -20,6 +20,9 @@ final class ShelfItemViewModel: ObservableObject {
     @Published var isDropTargeted: Bool = false
     @Published var isRenaming: Bool = false
     @Published var draftTitle: String = ""
+    /// Cached: finding out a file's name or icon resolves its security-scoped bookmark on the main thread.
+    @Published private(set) var displayName: String
+    private var cachedIcon: NSImage?
     private var sharingLifecycle: SharingLifecycleDelegate?
     private var quickShareLifecycle: SharingLifecycleDelegate?
     private var sharingAccessingURLs: [URL] = []
@@ -29,8 +32,25 @@ final class ShelfItemViewModel: ObservableObject {
 
     init(item: ShelfItem) {
         self.item = item
-        self.draftTitle = item.displayName
+        let name = item.displayName
+        self.displayName = name
+        self.draftTitle = name
         Task { await loadThumbnail() }
+    }
+
+    /// Takes over a changed item (e.g. a refreshed bookmark) and derives name and icon again.
+    func update(item: ShelfItem) {
+        guard item != self.item else { return }
+        self.item = item
+        displayName = item.displayName
+        cachedIcon = nil
+    }
+
+    var icon: NSImage {
+        if let cachedIcon { return cachedIcon }
+        let icon = item.icon
+        cachedIcon = icon
+        return icon
     }
 
     var isSelected: Bool { selection.isSelected(item.id) }

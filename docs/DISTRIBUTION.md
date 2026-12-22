@@ -20,7 +20,8 @@ fit the App Store terms. Downloads are a notarized DMG on GitHub Releases; updat
 
 ## Every release
 
-1. Raise the version (target NotchFox > General > Version and Build).
+1. Raise the version (target NotchFox > General > Version and Build). Sparkle compares the **build number**: it must
+   be higher than in every build anyone has installed.
 2. Product > Archive > Distribute App > **Direct Distribution** > Export. Xcode signs with Developer ID and
    notarizes the app.
 3. `scripts/release.sh /path/to/NotchFox.app` builds, signs, notarizes and staples the DMG and updates the appcast.
@@ -28,6 +29,7 @@ fit the App Store terms. Downloads are a notarized DMG on GitHub Releases; updat
 
 ## License duties (GPL-3.0)
 
-- The repository stays public and every release is tagged, so the source of each build is available.
+- The repository stays public and every release is tagged and pushed **before** the build is shared, so its source is
+  available. The DMG contains LICENSE and THIRD_PARTY_LICENSES (`scripts/release.sh`).
 - Keep LICENSE, THIRD_PARTY_LICENSES and the upstream copyright notices.
 - After an upstream merge, re-sign `mediaremote-adapter/MediaRemoteAdapterTestClient` (see CLAUDE.md).

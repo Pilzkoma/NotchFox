@@ -591,7 +591,8 @@ struct ContentView: View {
     private func neighbourTab(_ direction: TabSwipeTracker.Direction) -> NotchViews? {
         guard let index = tabs.firstIndex(where: { $0.view == coordinator.currentView }) else { return nil }
         let target = direction == .next ? index + 1 : index - 1
-        return tabs.indices.contains(target) ? tabs[target].view : nil
+        guard tabs.indices.contains(target) else { return nil }
+        return tabs[target].view == .shelf && !Defaults[.boringShelf] ? nil : tabs[target].view
     }
 
     /// Two-finger swipe across the open notch: fingers left show the next tab, right the previous one.

@@ -113,21 +113,17 @@ final class ShelfStateViewModel: ObservableObject {
     func cleanupInvalidItems() {
         Task { [weak self] in
             guard let self else { return }
-            var keep: [ShelfItem] = []
+            var gone: Set<ShelfItem.ID> = []
             for item in self.items {
-                switch item.kind {
-                case .file(let data):
-                    let bookmark = Bookmark(data: data)
-                    if await bookmark.validate() {
-                        keep.append(item)
-                    } else {
-                        item.cleanupStoredData()
-                    }
-                default:
-                    keep.append(item)
-                }
+                guard case .file(let data) = item.kind else { continue }
+                // Files on a disk that isn't connected stay: they are back as soon as the disk is
+                guard await !Bookmark(data: data).validate(), !OfflineVolume.contains(bookmark: data) else { continue }
+                item.cleanupStoredData()
+                gone.insert(item.id)
             }
-            await MainActor.run { self.items = keep }
+            // Remove only those, so files dropped or cleared in the meantime aren't undone
+            guard !gone.isEmpty else { return }
+            self.items.removeAll { gone.contains($0.id) }
         }
     }
 
