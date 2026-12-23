@@ -4,7 +4,6 @@ Stand: 23.12.2026, Branch `fix/audit`, Version 1 (Build 1), Bundle-ID `com.lasse
 
 NotchFox kommt nicht in den Mac App Store. Verteilt wird ein von Apple notarisiertes DMG über GitHub Releases. In App Store Connect musst du nichts anlegen. Die Schritte für ein Release stehen in [DISTRIBUTION.md](../DISTRIBUTION.md).
 
-`KONTAKT-ADRESSE` ist ein Platzhalter für deine E-Mail-Adresse.
 
 ---
 
